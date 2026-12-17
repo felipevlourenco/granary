@@ -10,7 +10,7 @@ module.exports = {
       /^\/(?:\.git|\.github|app|components|docs|i18n|lib|messages|styles|tests)(?:\/|$)/,
       /^\/\.next\/(?:cache|dev|diagnostics|types)(?:\/|$)/,
       /^\/drizzle\/meta\/(?!_journal\.json$)/,
-      /^\/desktop\/db-runtime\.ts$/,
+      /^\/desktop\/(?:db-runtime\.ts|make-dmg\.sh)$/,
       /^\/(?:\.env[^/]*|forge\.config\.cjs|next\.config\.ts|eslint\.config\.mjs|vitest\.config\.mts|pnpm-(?:lock|workspace)\.yaml|tsconfig\.[^/]+|next-env\.d\.ts)$/,
     ],
   },
