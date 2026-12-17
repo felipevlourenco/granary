@@ -9,7 +9,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
-    ".desktop/**",
+    ".desktop/**", "public/_granary/pdf/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

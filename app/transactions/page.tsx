@@ -27,6 +27,8 @@ import { MONTH_KEYS, monthDates, selectedMonth } from "@/lib/domain/reference-mo
 import { getToursSeen } from "@/lib/domain/tour";
 import { getCategoryOptions, getDescriptionSuggestions, getMonthTransactions, getPaymentMethodOptions, getTransactionYears, getTransferAccounts, searchTransactions } from "@/lib/domain/transactions";
 import { appNow } from "@/lib/now";
+import { documentLimits, documentsEnabled } from "@/lib/domain/documents";
+import { getAttachableTransactions, getTransactionDocuments } from "@/lib/domain/transaction-documents";
 
 // Lançamentos' tour (T138): each step's copy is `tour.transactions.<key>Title` and `Body`. The entry row is there on a wide
 // screen only: on a phone the New button, which opens the form, holds the step. Parcelas has a spot only when a purchase has them.
@@ -100,6 +102,18 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
     searching ? null : getAnalysisYear(db, userId, year), // the Dashboard's own figures for the band (TX-V04)
   ]);
   const rows = found?.rows ?? (card ? monthRows.filter((r) => r.paymentMethodCode === card.value) : monthRows);
+  // T189: with PDFs on, each row's documents and which rows can take one (two queries for the whole list, no files).
+  const documents = documentsEnabled()
+    ? await (async () => {
+        const ids = rows.map((r) => r.id);
+        const [found, attachable] = await Promise.all([getTransactionDocuments(db, userId, ids), getAttachableTransactions(db, userId, ids)]);
+        return {
+          maxBytes: documentLimits().maxFileBytes,
+          byTransaction: Object.fromEntries([...found].map(([id, docs]) => [id, docs])),
+          attachable: [...attachable],
+        };
+      })()
+    : undefined;
   const period = { year, month: index + 1 };
   const closedMonths = closures.filter((p) => p.year === year).map((p) => p.month);
   const closed = closedMonths.includes(period.month);
@@ -150,6 +164,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
         closures={closures}
         accounts={accounts}
         matches={found?.total}
+        documents={documents}
         lastUpdated={lastUpdated}
         summary={summary}
         search={<QuerySearch name="q" label={t("search")} placeholder={t("searchPlaceholder")} value={query} keep={{ year: String(year), month, ...keep }} />}

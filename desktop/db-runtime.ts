@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { mkdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -11,6 +12,8 @@ import * as schema from "../lib/db/schema";
 import { createCard, monthOf, syncBillItems } from "../lib/domain/cards";
 import { ensureDefaults } from "../lib/domain/defaults";
 import { ownedBy } from "../lib/domain/scope";
+import { DiskStorage } from "../lib/storage/disk";
+import { sweepDocuments } from "../lib/domain/documents";
 
 interface Profile {
   id: string;
@@ -106,11 +109,15 @@ export async function openLocalProfile(dataDir: string, migrationsFolder: string
       else if (profile.kind === "demo") await seedDemo(tx, userId, now);
       else await ensureDefaults(tx, userId, now);
     });
-    globalThis.granaryLocalProfile = { db, userId, name: profile.name, undoKey: randomBytes(32).toString("base64url") };
+    const storage = await DiskStorage.open(join(dirname(dataDir), "documents"));
+    await sweepDocuments(db, storage);
+    globalThis.granaryLocalProfile = { db, userId, name: profile.name, undoKey: randomBytes(32).toString("base64url"), storage };
     let closing: Promise<void> | undefined;
     return {
       db,
       userId,
+      storage,
+      reconcileDocuments: () => sweepDocuments(db, storage),
       close: () => closing ??= pg.close().finally(() => { globalThis.granaryLocalProfile = undefined; }),
     };
   } catch (error) {

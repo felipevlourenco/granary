@@ -1,0 +1,19 @@
+.pdf-preview {
+  min-height: 60vh;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+
+  canvas {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+.pdf-preview__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}

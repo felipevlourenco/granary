@@ -1,4 +1,7 @@
 import { getClosedMonths } from "@/lib/domain/closed-months";
+import { documentLimits, documentsEnabled } from "@/lib/domain/documents";
+import { getInvoiceCellCounts } from "@/lib/domain/planned-invoices";
+import { getActualDocumentCounts } from "@/lib/domain/transaction-documents";
 import { eq } from "drizzle-orm";
 import { authUsers } from "@/lib/db/schema";
 import type { Metadata } from "next";
@@ -43,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function BudgetPage({ searchParams }: PageProps<"/budget">) {
   await connection();
   const userId = await requireUser();
-  const { year: yearParam, month: monthParam, view: viewParam } = await searchParams;
+  const { year: yearParam, month: monthParam, view: viewParam, invoices: invoicesParam } = await searchParams;
   const db = getDb();
   const now = await appNow();
   const lines = db ? await getBudgetMonth(db, userId, now.getFullYear(), now.getMonth() + 1) : [];
@@ -63,13 +66,15 @@ export default async function BudgetPage({ searchParams }: PageProps<"/budget">)
   const month = selectedMonth(monthParam, MONTH_KEYS, now);
   const view: View = viewParam === "real" || viewParam === "diff" ? viewParam : "planned"; // the year grid's (T108)
   const keepView: Record<string, string> = view === "planned" ? {} : { view };
-  const [monthLines, yearLines, entries, real, balances, bills, groupNames, [preferences]] = await Promise.all([
+  const [monthLines, yearLines, entries, real, balances, bills, documentCounts, invoiceCounts, groupNames, [preferences]] = await Promise.all([
     getBudgetMonth(db, userId, year, MONTH_KEYS.indexOf(month) + 1),
     getBudgetYear(db, userId, year),
     countBudgetEntries(db, userId, year),
     getRealByCategory(db, userId, year),
     getAccountBalances(db, userId, now), // today's, whatever year the budget shows
     getNextBills(db, userId, now),
+    documentsEnabled() ? getActualDocumentCounts(db, userId, year) : undefined,
+    documentsEnabled() ? getInvoiceCellCounts(db, userId, year) : undefined,
     getExpenseGroupNames(db, userId), // for the group rows' colour squares
     db.select({ folded: authUsers.budgetFolded }).from(authUsers).where(eq(authUsers.id, userId)),
   ]);
@@ -79,7 +84,7 @@ export default async function BudgetPage({ searchParams }: PageProps<"/budget">)
   const tour = !(await getToursSeen(db, userId)).has("budget") && <Tour screen="budget" steps={TOUR} />;
   const accounts = dashboardAccounts(balances);
 
-
+  const openInvoices = invoiceCounts && typeof invoicesParam === "string" && /^\d{1,9}$/.test(invoicesParam) ? Number(invoicesParam) : undefined;
   return (
     <PageShell section="budget" mainClassName="page__rows" tour={tour} ownHead>
       <BudgetTable
@@ -89,6 +94,10 @@ export default async function BudgetPage({ searchParams }: PageProps<"/budget">)
         currentMonth={year === now.getFullYear() ? now.getMonth() : -1}
         view={view}
         colors={groupColors(groupNames)}
+        key={openInvoices ?? "none"}
+        openInvoices={openInvoices}
+        documentCounts={documentCounts}
+        invoices={invoiceCounts && { maxBytes: documentLimits().maxFileBytes, counts: invoiceCounts }}
         initialFolded={preferences?.folded ?? []}
         real={real}
         today={year === now.getFullYear() ? { day: now.getDate(), days: new Date(year, now.getMonth() + 1, 0).getDate() } : undefined}

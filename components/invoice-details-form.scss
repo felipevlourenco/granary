@@ -1,0 +1,42 @@
+.invoice-details-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+
+  // the kind picker, the title, the notes and anything the caller adds take the whole row
+  .wide,
+  > :last-child:not(.wide) {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 40rem) {
+    grid-template-columns: 1fr;
+  }
+
+  &__reminders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      float: left;
+      width: 100%;
+      margin-bottom: 0.25rem;
+      font: var(--tintora-font-caption);
+    }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    small {
+      width: 100%;
+      opacity: 0.72;
+    }
+  }
+}

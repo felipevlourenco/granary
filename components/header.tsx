@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/locales";
 import { formatShortDate } from "@/lib/format";
 import { AppNav } from "./app-nav";
 import { ProfileButton } from "./profile-controls";
+import { ReminderBell } from "./reminder-bell";
 import "./header.scss";
 
 /** The logo and wordmark link back to the dashboard. */
@@ -40,6 +41,7 @@ function Shell({ end }: { end?: React.ReactNode }) {
       </div>
       <div className="app-header__end">
         {end && <div className="app-header__updated">{end}</div>}
+        <ReminderBell />
         <ProfileButton showName />
       </div>
     </header>

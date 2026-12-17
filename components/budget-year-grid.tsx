@@ -15,6 +15,8 @@ import { formatAmountInput, monthAbbr, monthInText, monthLabel } from "@/lib/for
 import { parseAmountCents } from "@/lib/schemas/transaction.schema";
 import { CellMenu, NOTE_WIDTH, NoteEditor } from "./cell-note";
 import { gridTarget, type Move, moveCursor } from "./grid-cursor";
+import { ActualDocuments } from "./actual-documents";
+import { PlannedInvoiceCount, PlannedInvoicesDialog } from "./planned-invoices";
 import "./budget-year-grid.scss";
 
 const NUMERIC = /^[0-9,.\-−]$/; // what starts an edit by typing on a cell
@@ -193,11 +195,13 @@ interface Props {
   currentMonth: number; // 0 = jan, -1 when the year is not this one
   view: View;
   real: Record<number, number[]>; // Real per category and month
+  folded: readonly string[];
+  writeFolded: (names: Iterable<string>) => void;
+  documentCounts?: Record<number, number[]>; // how many PDFs stand behind each actual (T189)
+  invoices?: { maxBytes: number; counts: Record<number, number[]> }; // planned invoices per cell (T190); undefined with the feature off
   realUpTo: number; // the months before this one are closed (0 = jan)
   savedRows: ReadonlySet<number>;
   onSaved: (message: string, rows: number[]) => void;
-  folded: readonly string[];
-  writeFolded: (names: Iterable<string>) => void;
   colors: Record<string, string>; // by expense group name (groupColors); Receitas takes the success green
 }
 
@@ -227,7 +231,7 @@ export function YearFoldButtons({ lines, writeFolded }: { lines: BudgetYearLine[
  * is edited in place with the cell cursor (T41); Real and Diferença are the same grid, read-only. Each cell saves on its own; totals follow. Receitas are a block of
  * their own, with a Saldo previsto at the bottom.
  */
-export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, real, realUpTo, today, savedRows, onSaved, colors, folded: foldedGroups, writeFolded }: Props) {
+export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, real, documentCounts, invoices, realUpTo, today, savedRows, onSaved, colors, folded: foldedGroups, writeFolded }: Props) {
   const close = useTranslations("monthClose");
   const t = useTranslations("budget");
   const locale = useLocale() as Locale;
@@ -395,6 +399,8 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
   };
 
   // The cell menu or the note editor, floating by one cell.
+  const invoiceWords = useTranslations("documents.planned");
+  const [invoiceCell, setInvoiceCell] = useState<Place | null>(null); // the invoices dialog (T190)
   const [floating, setFloating] = useState<(Place & { mode: "menu" | "edit"; x: number; y: number; text?: string }) | null>(null);
   const keyOf = ({ categoryId, month }: Place) => `${categoryId}:${month}`;
   const cellButton = (key: string) => body.current?.querySelector<HTMLElement>(`[data-cell="${key}"]`);
@@ -623,6 +629,7 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
                         data-closed={monthLocked || undefined}
                         data-flag={corner(hover, planned, actual, kind)}
                         data-note={note ? true : undefined}
+                        data-docs={(view === "real" && documentCounts?.[line.categoryId]?.[m]) || (view === "planned" && invoices?.counts[line.categoryId]?.[m]) ? true : undefined}
                         title={note ? undefined : hover}
                         {...fill(says)}
                         onContextMenu={(event) => {
@@ -662,6 +669,12 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
                           hover,
                           floating !== null && keyOf(floating) === key,
                         )}
+                        {view === "planned" && invoices?.counts[line.categoryId]?.[m] ? (
+                          <PlannedInvoiceCount count={invoices.counts[line.categoryId][m]} subject={`${line.subgroup}, ${monthOf(m)}`} onOpen={() => setInvoiceCell(place)} />
+                        ) : null}
+                        {view === "real" && actual !== null && documentCounts?.[line.categoryId]?.[m] ? (
+                          <ActualDocuments categoryId={line.categoryId} year={year} month={m + 1} monthKey={MONTH_KEYS[m]} count={documentCounts[line.categoryId][m]} subject={`${line.subgroup}, ${monthOf(m)}`} />
+                        ) : null}
                       </td>
                     );
                   })}
@@ -767,9 +780,19 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
                     { label: t("deleteNote"), run: () => askDeleteNote(floating) },
                   ]
                 : [{ label: t("addNote"), run: () => editNote(floating) }]),
+              // Planning an invoice is not an edit of the value: it works on a locked view and a closed month too (it is documentary).
+              ...(invoices ? [{ label: invoiceWords("menu"), run: () => { const place = { categoryId: floating.categoryId, month: floating.month }; setFloating(null); setInvoiceCell(place); } }] : []),
             ]
           }
           onClose={closeFloating}
+        />
+      )}
+      {invoices && invoiceCell && (
+        <PlannedInvoicesDialog
+          cell={{ categoryId: invoiceCell.categoryId, year, month: invoiceCell.month + 1 }}
+          subject={cellName(invoiceCell)}
+          maxBytes={invoices.maxBytes}
+          onClose={() => setInvoiceCell(null)}
         />
       )}
       {floating?.mode === "edit" && (

@@ -9,7 +9,7 @@ const parent = process.parentPort;
 const hostname = "127.0.0.1";
 const policy = [
   "default-src 'none'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:", "font-src 'self'", "connect-src 'self'",
+  "img-src 'self' data:", "font-src 'self'", "worker-src 'self'", "connect-src 'self'",
   "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
 ].join("; ");
 
@@ -20,6 +20,8 @@ let origin;
 let capability;
 let stopping = false;
 let maintenance;
+let reconciliation;
+let activeUploads = 0;
 const inFlight = new Set();
 
 const listener = createServer({
@@ -34,6 +36,12 @@ const listener = createServer({
     response.end();
     return;
   }
+  const upload = request.method === "PUT";
+  if (upload && activeUploads >= 4) {
+    response.writeHead(429, { "Cache-Control": "no-store", Connection: "close" }).end();
+    return;
+  }
+  if (upload) activeUploads++;
   prepareRequest(request);
   response.setHeader("Content-Security-Policy", policy);
   response.setHeader("Referrer-Policy", "no-referrer");
@@ -42,7 +50,10 @@ const listener = createServer({
   const work = Promise.resolve().then(() => handle(request, response)).catch(() => {
     if (response.headersSent) response.destroy();
     else response.writeHead(500).end();
-  }).finally(() => inFlight.delete(work));
+  }).finally(() => {
+    if (upload) activeUploads--;
+    inFlight.delete(work);
+  });
   inFlight.add(work);
 });
 listener.on("upgrade", (_request, socket) => socket.destroy());
@@ -71,6 +82,7 @@ async function stop() {
   if (listener.listening) await new Promise((resolve) => listener.close(resolve));
   await Promise.all(inFlight);
   await maintenance;
+  await reconciliation;
   await nextServer?.close();
   await profile?.close();
 }
@@ -100,5 +112,10 @@ parent.on("message", ({ data }) => {
       (count) => parent.postMessage({ type: "budget-result", id: data.id, result: { count } }),
       (error) => parent.postMessage({ type: "budget-result", id: data.id, result: { error: error.code ?? "import" } }),
     ).finally(() => { maintenance = undefined; });
+  }
+  if (data.type === "reconcile-documents" && !stopping && profile && !reconciliation) {
+    reconciliation = profile.reconcileDocuments()
+      .catch(() => console.error("Document reconciliation will retry later"))
+      .finally(() => { reconciliation = undefined; });
   }
 });

@@ -1,0 +1,68 @@
+// T191: the notifications popover. The app's cards stay light under a dark OS theme, and Tintora's popover surface follows the OS: keep it light.
+.tintora-popover.reminder-bell {
+  width: min(24rem, calc(100vw - 2rem));
+  max-width: none;
+  --tintora-surface-popover: var(--tintora-color-white);
+  --tintora-border-popover: var(--tintora-menu-border);
+  color: var(--tintora-color-ink);
+}
+
+.reminder-bell__list {
+  display: grid;
+  gap: 4px;
+  max-height: min(28rem, 60vh); // no limit on how many alerts
+  margin: 0 0 12px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.reminder-bell__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--tintora-menu-border);
+
+  a {
+    display: grid;
+    gap: 2px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a > span {
+    color: color-mix(in srgb, var(--tintora-color-ink) 70%, transparent);
+  }
+
+  // Unread is told by weight and a dot, never by colour alone (the hidden text names it for a screen reader).
+  &[data-unread] a > strong::before,
+  &[data-unread] a > div::before {
+    content: "● ";
+    color: var(--tintora-color-accent-deep);
+  }
+
+  &:not([data-unread]) a strong {
+    font-weight: 400;
+  }
+}
+
+.reminder-bell__empty {
+  margin: 0;
+  color: color-mix(in srgb, var(--tintora-color-ink) 70%, transparent);
+}
+
+// Plain text buttons: Tintora's Button takes its colours from the OS theme, and this surface stays light.
+.reminder-bell__action {
+  flex: none;
+  align-self: flex-end;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--tintora-color-accent-deep);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

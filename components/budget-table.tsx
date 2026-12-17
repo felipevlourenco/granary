@@ -10,7 +10,7 @@ import type { BudgetLine, BudgetYearLine } from '@/lib/domain/budget';
 import { MONTH_KEYS, type MonthKey } from '@/lib/domain/reference-month';
 import { formatAmountInput, formatEuro, monthAbbr, monthInText, monthLabel } from '@/lib/format';
 import { saveBudgetFold } from '@/app/budget/actions';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { parseAmountCents } from '@/lib/schemas/transaction.schema';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -36,6 +36,7 @@ import { QueryChips } from './month-selector';
 import { PageHead } from './page-head';
 import { ShortcutsLegend } from './shortcuts-legend';
 import { BudgetYearGrid, type Today, type View, YearFoldButtons } from './budget-year-grid';
+import { PlannedInvoicesDialog } from './planned-invoices';
 import { SaveStatus, useSaveFeedback } from './save-feedback';
 import './budget-table.scss';
 
@@ -153,8 +154,11 @@ interface Props {
     currentMonth: number; // 0 = jan; -1 when `year` is not this year
     view: View; // the year grid's: Previsto, Real or the difference
     real: Record<number, number[]>; // Real per category and month
-    colors: Record<string, string>;
-    initialFolded: string[]; // by expense group name (groupColors)
+    colors: Record<string, string>; // by expense group name (groupColors)
+    initialFolded: string[];
+    documentCounts?: Record<number, number[]>; // PDFs behind each actual (T189); undefined with the feature off
+    invoices?: { maxBytes: number; counts: Record<number, number[]> }; // planned invoices per cell (T190); undefined with the feature off
+    openInvoices?: number; // a category whose invoices dialog opens on arrival, for the month shown (a reminder's link, T191)
     realUpTo: number; // the months before this one are closed (0 = jan)
     today?: Today; // this year only: the current month's pace
     year: number;
@@ -177,6 +181,9 @@ export function BudgetTable({
     real,
     colors,
     initialFolded,
+    documentCounts,
+    invoices,
+    openInvoices,
     realUpTo,
     today,
     year,
@@ -214,10 +221,10 @@ export function BudgetTable({
             setOffer(undefined);
             if (result.ok) announce(t('entrySaved'), [row.categoryId]);
         });
+    const [invoiceRow, setInvoiceRow] = useState<BudgetLine | undefined>(() => lines.find((line) => line.categoryId === openInvoices)); // the invoices dialog of a month row (T190)
+    const router = useRouter();
     const search = useSearchParams();
-    const keep = Object.fromEntries([...search].filter(([name]) => name !== 'view'));
-    const [copying, startCopying] = useTransition();
-    const [copyMessage, setCopyMessage] = useState<string>();
+    const keep = Object.fromEntries([...search].filter(([name]) => name !== 'view')); // the view switch keeps the rest
     const [folded, setFolded] = useState(initialFolded);
     const [, persistFold] = useTransition();
     const writeFolded = (names: Iterable<string>) => {
@@ -227,6 +234,16 @@ export function BudgetTable({
             if (!(await saveBudgetFold(next))) setCopyMessage(t('saveFailed'));
         });
     };
+
+    const closeInvoices = () => {
+        setInvoiceRow(undefined);
+        if (!search.has('invoices')) return;
+        const rest = new URLSearchParams(search);
+        rest.delete('invoices');
+        router.replace(rest.size ? `/budget?${rest}` : '/budget'); // the page is keyed by it, so the same reminder can open it again
+    };
+    const [copying, startCopying] = useTransition();
+    const [copyMessage, setCopyMessage] = useState<string>();
     const [confirming, setConfirming] = useState(false);
     const [deleting, startDeleting] = useTransition();
     const phone = useRef<HTMLDivElement>(null);
@@ -339,7 +356,10 @@ export function BudgetTable({
       )}
       {copyMessage && <Alert status="error">{copyMessage}</Alert>}
 
-            <BudgetYearGrid key={year} lines={yearLines} year={year} closedMonths={closedMonths} currentMonth={currentMonth} view={view} real={real} folded={folded} writeFolded={writeFolded} realUpTo={realUpTo} today={today} savedRows={savedRows} onSaved={announce} colors={colors} />
+            {invoices && invoiceRow && (
+                <PlannedInvoicesDialog cell={{ categoryId: invoiceRow.categoryId, year, month: monthNumber }} subject={`${invoiceRow.subgroup}, ${monthLabel(month, locale)}`} maxBytes={invoices.maxBytes} onClose={closeInvoices} />
+            )}
+            <BudgetYearGrid key={year} lines={yearLines} year={year} closedMonths={closedMonths} currentMonth={currentMonth} view={view} real={real} folded={folded} writeFolded={writeFolded} documentCounts={documentCounts} invoices={invoices} realUpTo={realUpTo} today={today} savedRows={savedRows} onSaved={announce} colors={colors} />
 
             <div ref={phone} className="budget__month" data-tour="budget-month">
                 {mobileBalances}
@@ -384,6 +404,11 @@ export function BudgetTable({
                             <tr key={row.categoryId} data-category={row.categoryId} className="sub-row" data-saved-row={savedRows.has(row.categoryId) || undefined}>
                                 <th scope="row">
                                     <span className="budget__name">{row.subgroup}</span>
+                                    {invoices && (
+                                        <Button variant="ghost" size="small" onClick={() => setInvoiceRow(row)}>
+                                            {t('invoices', { count: invoices.counts[row.categoryId]?.[monthNumber - 1] ?? 0 })}
+                                        </Button>
+                                    )}
                                     {showSpent && <SpentLine planned={row.cents} spent={spentOf([row])} income={row.kind === 'income'} size="sub" />}
                                 </th>
                                 <td data-align="end" data-tour={row === groups[0]?.lines[0] ? "budget-value" : undefined}>

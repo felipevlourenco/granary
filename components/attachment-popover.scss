@@ -1,0 +1,55 @@
+// The list needs room for a file name, its size and four actions: the popover's own width would squeeze the name to a letter.
+.tintora-popover.attachment-popover {
+  width: min(30rem, calc(100vw - 2rem));
+  max-width: none;
+
+  // The app's cards stay light under a dark OS theme, but Tintora's popover surface follows the OS: dark, with the file list's
+  // ink on it. Keep this popover on the cards' light surface.
+  --tintora-surface-popover: var(--tintora-color-white);
+  --tintora-border-popover: var(--tintora-menu-border);
+  color: var(--tintora-color-ink);
+}
+
+.actual-documents__link {
+  color: var(--tintora-color-accent-deep);
+  width: fit-content;
+  align-self: flex-end;
+}
+
+/* T189: the transactions behind a budget actual, each with its documents. */
+.actual-documents {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.actual-documents__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 0 4px;
+}
+
+.actual-documents__head span {
+  color: var(--tintora-text-muted);
+}
+
+/* The count sits at the cell's left edge; the cell keeps room for it, so the value stays right-aligned and never runs under it. */
+.year-line td .year-docs {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 2px;
+  margin-block: auto;
+}
+
+.year-line td[data-docs] .year-cell {
+  padding-inline-start: 32px;
+}
+
+.attachment-list__item__delete {
+  word-wrap: break-word;
+  white-space: normal;
+}

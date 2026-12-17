@@ -19,6 +19,12 @@ Each profile has its own PGlite database under `granary/profiles` in Granary's m
 
 The profile picker can import a legacy Numbers export into a new profile. Select the folder containing the monthly CSVs, `plano-de-contas.csv`, `real.csv`, and `previsto.csv`. Use Settings to import a Previsto CSV for a year with no budget or export the active profile's finance data.
 
+## PDFs and reminders
+
+Attach PDFs from a transaction’s paperclip or from an invoice. Open **Documents** to create and manage invoices and find receipts. Planned invoices appear in the budget, and due reminders appear in the header bell using the active profile’s time zone.
+
+Granary keeps PDF bytes in each profile’s `documents` directory and keeps the metadata, links, and reminder read state in its PGlite database. Preview and download work offline. The PDF limit is 10 MiB per file and 200 MiB per profile.
+
 ## Contributing
 
 Open changes as pull requests against `main`. Use a Conventional Commit title such as `feat: add a profile picker` and squash-merge after the **PR checks** job passes. Keep the validated title in the squash commit.

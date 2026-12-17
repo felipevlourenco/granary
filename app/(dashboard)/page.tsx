@@ -15,6 +15,7 @@ import { PageShell } from "@/components/page-shell";
 import { MonthHero } from "@/components/month-hero";
 import { MonthSelector, QuerySelect } from "@/components/month-selector";
 import { SectionError } from "@/components/section-error";
+import { UpcomingPayments } from "@/components/upcoming-payments";
 import { requireUser, type UserId } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { getAnalysisYear } from "@/lib/domain/analysis";
@@ -26,7 +27,10 @@ import { getCategoryTotals } from "@/lib/domain/category-totals";
 import { groupColors } from "@/lib/group-colors";
 import { getExchangeRates } from "@/lib/domain/exchange-rates";
 import { getToursSeen } from "@/lib/domain/tour";
+import { documentsEnabled } from "@/lib/domain/documents";
 import { monthSummary } from "@/lib/domain/month-summary";
+import { getUpcomingPayments } from "@/lib/domain/invoice-overview";
+import { localIsoDate } from "@/lib/domain/invoices";
 import { Tour } from "@/components/tour";
 import { DASHBOARD_TOUR_STEPS } from "./tour-steps";
 import { getInvestmentSummary, hasInvestmentAccounts } from "@/lib/domain/investment-totals";
@@ -62,7 +66,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const db = getDb();
   const now = await appNow();
   const lastUpdated = db && (await getLastUpdated(db, userId));
-  const tour = db && !(await getToursSeen(db, userId)).has("dashboard") && <Tour screen="dashboard" steps={DASHBOARD_TOUR_STEPS} />; // T127: the first time, on an empty Painel too
+  const documentsOn = documentsEnabled();
+  const steps = documentsOn ? DASHBOARD_TOUR_STEPS : DASHBOARD_TOUR_STEPS.filter(({ key }) => key !== "upcoming");
+  const tour = db && !(await getToursSeen(db, userId)).has("dashboard") && <Tour screen="dashboard" steps={steps} />; // T127: the first time, on an empty Painel too
 
   if (!db || !lastUpdated) {
     return (
@@ -142,6 +148,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
             {(series) => <DashboardAnnualChart series={series} available={available} year={year} summary={series && resultSummary(series, available, year, now)} current={year === now.getFullYear() ? MONTH_KEYS[now.getMonth()] : null} />}
           </Load>
         </SectionError>
+        {documentsOn && (
+          <SectionError title={t("upcoming.title")}>
+            <Load load={() => getUpcomingPayments(db, userId, localIsoDate(now))}>{(data) => <UpcomingPayments data={data} />}</Load>
+          </SectionError>
+        )}
       </div>
     </PageShell>
   );

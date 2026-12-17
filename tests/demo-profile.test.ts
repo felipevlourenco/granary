@@ -15,7 +15,7 @@ test("migrates a local profile and reopens it without reseeding deleted demo row
   const now = new Date(2030, 0, 21);
   const demo = { id: "demo", kind: "demo", name: "Granary Demo" } as const;
   try {
-    const opened = await openLocalProfile(root, migrations, demo, undefined, now);
+    const opened = await openLocalProfile(join(root, "db"), migrations, demo, undefined, now);
     let firstKey: string;
     let updatedId: number;
     let deletedId: number;
@@ -34,7 +34,7 @@ test("migrates a local profile and reopens it without reseeding deleted demo row
     }
 
     expect(getDb()).toBeNull();
-    const reopened = await openLocalProfile(root, migrations, demo, undefined, now);
+    const reopened = await openLocalProfile(join(root, "db"), migrations, demo, undefined, now);
     try {
       const rows = await getMonthTransactions(reopened.db, await requireUser(), 2030, "jan");
       expect(rows).toHaveLength(7);

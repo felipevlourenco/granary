@@ -1,0 +1,103 @@
+@use "../styles/breakpoints" as *;
+
+// The card is a row of Tintora's; this one stacks its parts.
+.section-card.documents {
+  display: grid;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 1rem;
+}
+
+.documents-summary {
+  margin: 0;
+}
+
+// T192: the overview's list. Text takes the card's own colours; the table scrolls sideways on a phone (Tintora's scroll box).
+.documents-table {
+  display: grid;
+  gap: 1rem;
+
+  &__bar {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  &__empty {
+    margin: 2rem 0;
+    text-align: center;
+  }
+
+  th[scope="row"] {
+    text-align: start;
+    font-weight: 400;
+  }
+
+  th[scope="row"] small {
+    display: block;
+    opacity: 0.72;
+  }
+
+  .num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  // A phone: each invoice is a small block (title and amount, due and to pay, status and PDFs, then the button) and the header is
+  // only for screen readers.
+  @include below-tablet {
+    .documents-table__table {
+      min-width: 0;
+    }
+
+    .documents-table__table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .documents-table__table tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "title amount"
+        "due outstanding"
+        "status pdfs"
+        "manage manage";
+      align-items: center;
+      gap: 2px 12px;
+      padding-block: 10px;
+    }
+
+    .documents-table__table tbody tr + tr {
+      border-top: 1px solid var(--tintora-line);
+    }
+
+    .tintora-table.documents-table__table tbody tr > * {
+      padding: 0;
+      border-top: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .documents-table__table tbody tr > :nth-child(1) { grid-area: title; }
+    .documents-table__table tbody tr > :nth-child(2) { grid-area: due; }
+    .documents-table__table tbody tr > :nth-child(3) { grid-area: amount; }
+    .documents-table__table tbody tr > :nth-child(4) { grid-area: outstanding; }
+    .documents-table__table tbody tr > :nth-child(5) { grid-area: status; }
+    .documents-table__table tbody tr > :nth-child(6) { grid-area: pdfs; justify-self: end; }
+    .documents-table__table tbody tr > :nth-child(7) { grid-area: manage; justify-self: end; margin-block-start: 6px; }
+
+    .documents-table__table td[data-label]::before {
+      content: attr(data-label) ": ";
+      opacity: 0.72;
+    }
+  }
+}

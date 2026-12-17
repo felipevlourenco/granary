@@ -1,0 +1,104 @@
+@use "../styles/focus-ring" as *;
+
+// T192: the dashboard's upcoming-payments card. Rows are links; overdue is told by its words, with weight, never by colour alone.
+.section-card.upcoming-payments {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  color: var(--tintora-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.upcoming-payments {
+  p {
+    margin: 0;
+  }
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--accent-ink);
+    font: var(--tintora-font-label);
+
+    &:focus-visible {
+      @include focus-ring();
+    }
+  }
+
+  &__caption {
+    display: block;
+    color: var(--tintora-text-on-card-muted);
+    font: var(--tintora-font-body);
+  }
+
+  &__list {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      border-top: 1px solid var(--tintora-chart-grid);
+      font: var(--tintora-font-body);
+    }
+
+    a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 56px;
+      color: inherit;
+      text-decoration: none;
+
+      &:focus-visible {
+        @include focus-ring();
+      }
+
+      > :first-child {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+
+  &__due {
+    color: var(--tintora-text-on-card-muted);
+  }
+
+  [data-overdue] &__due {
+    color: var(--status-over-ink);
+    font-weight: var(--tintora-font-weight-bold);
+  }
+
+  &__amount {
+    font-weight: var(--tintora-font-weight-bold);
+    white-space: nowrap;
+  }
+
+  &__total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--tintora-text-on-card-muted);
+    font: var(--tintora-font-label);
+
+    strong {
+      font: var(--tintora-font-title);
+      white-space: nowrap;
+    }
+  }
+}

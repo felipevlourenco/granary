@@ -1,0 +1,127 @@
+// T190: the invoices dialog of a budget cell. Text inherits the modal's colours, so it reads on both the light and the dark surface.
+.planned-invoices {
+  display: grid;
+  gap: 1rem;
+
+  h3,
+  h4 {
+    margin: 0;
+  }
+
+  h4 {
+    font: var(--tintora-font-caption);
+    color: inherit;
+  opacity: 0.72;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.planned-invoices__totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+
+  div {
+    display: grid;
+  }
+
+  dt {
+    font: var(--tintora-font-caption);
+    color: inherit;
+  opacity: 0.72;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+}
+
+.planned-invoices__set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0;
+
+  span {
+    color: inherit;
+  opacity: 0.72;
+  }
+}
+
+.planned-invoices__list,
+.planned-invoice__payments,
+.planned-invoices__candidates {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planned-invoice {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 12px;
+
+  &[data-status="cancelled"] {
+    opacity: 0.7;
+  }
+}
+
+.planned-invoice__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.planned-invoice__meta {
+  margin: 0;
+  color: inherit;
+  opacity: 0.72;
+}
+
+.planned-invoice__payments li,
+.planned-invoices__candidates li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.planned-invoices__candidates li {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 10px;
+
+  &[data-picked] {
+    border-color: var(--tintora-color-accent-deep);
+  }
+}
+
+.planned-invoice__actions,
+.planned-invoices__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.planned-invoices__buttons {
+  justify-content: flex-end;
+}
+
+.planned-invoices__editor {
+  display: grid;
+  gap: 1rem;
+}
+
+.planned-invoices__documents {
+  display: grid;
+  gap: 0.5rem;
+}

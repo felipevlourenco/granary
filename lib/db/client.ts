@@ -1,6 +1,7 @@
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { UserId } from "../auth";
 import type * as schema from "./schema";
+import type { ObjectStorage } from "../storage/types";
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
@@ -9,6 +10,7 @@ interface LocalProfile {
   userId: UserId;
   undoKey: string;
   name: string;
+  storage: ObjectStorage;
 }
 
 declare global {

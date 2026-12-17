@@ -2,7 +2,10 @@ const { timingSafeEqual } = require("node:crypto");
 
 const capabilityHeader = "x-granary-capability";
 const maxActionBytes = 1024 * 1024;
+const maxPdfBytes = 10 * 1024 * 1024;
 const allowedMethods = new Set(["GET", "HEAD", "POST"]);
+const pendingUpload = /^\/api\/documents\/[a-f0-9-]{36}\/pending$/i;
+const documentItem = /^\/api\/documents\/[a-f0-9-]{36}$/i;
 
 function requestStatus(request, capability, origin) {
   const { headers, method, url } = request;
@@ -15,11 +18,15 @@ function requestStatus(request, capability, origin) {
     return 403;
   }
   if (!url?.startsWith("/") || url.startsWith("//") || url.includes("\\")) return 400;
-  if (!allowedMethods.has(method)) return 405;
-  if (method === "POST") {
+  const pdfPut = method === "PUT" && pendingUpload.test(url);
+  const pdfDelete = method === "DELETE" && documentItem.test(url);
+  if (!allowedMethods.has(method) && !pdfPut && !pdfDelete) return 405;
+  if (method === "POST" || pdfPut || pdfDelete) {
     if (headers.origin !== origin) return 403;
+    if (pdfDelete) return (headers["content-length"] ?? "0") === "0" && !headers["transfer-encoding"] ? 200 : 400;
     if (!/^\d+$/.test(headers["content-length"] ?? "") || headers["transfer-encoding"]) return 411;
-    if (Number(headers["content-length"]) > maxActionBytes) return 413;
+    if (Number(headers["content-length"]) > (pdfPut ? maxPdfBytes : maxActionBytes)) return 413;
+    if (pdfPut && headers["content-type"] !== "application/pdf") return 415;
   }
   return 200;
 }
