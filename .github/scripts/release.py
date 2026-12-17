@@ -125,8 +125,10 @@ def publish(directory):
     for release in pending_releases(repository):
         tag = release.tag
         asset = release.dmg_path(directory)
-        if release.has_dmg and not asset.is_file():
-            raise SystemExit(f"Missing release asset: {asset}")
+        if release.has_dmg:
+            if not asset.is_file():
+                raise SystemExit(f"Missing release asset: {asset}")
+            subprocess.run(["xcrun", "stapler", "validate", str(asset)], check=True)
         if not release.draft:
             command = [
                 "gh", "release", "create", tag, "--repo", repository, "--target", release.sha,

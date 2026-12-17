@@ -1,7 +1,21 @@
+const { GRANARY_SIGNING_IDENTITY: identity, GRANARY_SIGNING_KEYCHAIN: keychain } = process.env;
+
+if (Boolean(identity) !== Boolean(keychain)) {
+  throw new Error("Developer ID signing requires both a signing identity and its keychain.");
+}
+
 module.exports = {
   // Next-intl uses this optional watcher only for development tooling.
   rebuildConfig: { ignoreModules: ["@parcel/watcher"] },
   packagerConfig: {
+    ...(identity && {
+      osxSign: {
+        identity,
+        keychain,
+        continueOnError: false,
+        optionsForFile: () => ({ hardenedRuntime: true }),
+      },
+    }),
     appBundleId: "com.felipevlourenco.granary",
     // Keep Next's runtime and PGlite's WASM/data on the real filesystem.
     asar: false,
