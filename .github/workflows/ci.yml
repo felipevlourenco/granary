@@ -41,7 +41,7 @@ jobs:
           snapshot="$(mktemp -d)"
           git archive HEAD | tar -xf - -C "$snapshot"
           "$scanner" dir --redact=100 "$snapshot"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: hashFiles('package.json') != ''
         with:
           node-version: '24'
