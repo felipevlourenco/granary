@@ -1,1 +1,25 @@
 /docs/migration-plan.md
+
+# Local environment and signing credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+
+# Local finance data and generated app files
+/data/
+/backups/
+/exports/
+/node_modules/
+/.next/
+/out/
+/coverage/
+/test-results/
+/playwright-report/
+__pycache__/
