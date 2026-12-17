@@ -1,0 +1,47 @@
+@use "../../styles/motion";
+
+/* A section streams in after the skeleton: it fades in over it instead of popping. The skeletons themselves stay still. */
+.page__rows .section-card:not(.skeleton-block) {
+  @include motion.fade-in;
+}
+
+// Inside cards the surface is cream in both themes. Each card sets its own layout; the error card is laid out here.
+.section-card.section-error {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 16px;
+  color: var(--tintora-color-ink);
+}
+
+// Two columns in the ratio set by --lead, one when both minimums do not fit.
+.dashboard-row {
+  --lead: 1.5;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+
+  > * {
+    flex: 1 1 0;
+    min-width: min(21rem, 100%);
+  }
+
+  > :first-child {
+    flex-grow: var(--lead);
+    min-width: min(34rem, 100%);
+  }
+}
+
+.dashboard-row--result {
+  --lead: 2;
+
+  align-items: stretch;
+}
+
+.dashboard-row__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}

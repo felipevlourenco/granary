@@ -1,0 +1,84 @@
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+/* A click outside the card skips. It darkens the page only when there is no spot: the spot's own shadow does it otherwise. */
+.tour__backdrop {
+  position: absolute;
+  inset: 0;
+
+  &[data-dim] {
+    background: var(--tintora-scrim);
+  }
+}
+
+/* The hole in the dark: its shadow covers everything around it. It lets clicks through to the backdrop. */
+.tour__spot {
+  position: fixed;
+  border-radius: var(--tintora-radius-18);
+  box-shadow: 0 0 0 100vmax var(--tintora-scrim);
+  outline: 2px solid var(--tintora-color-accent);
+  pointer-events: none;
+
+  /* Only for a step change (data-moving): a scroll must move the spot with the page, not behind it. */
+  &[data-moving] {
+    transition: top 220ms var(--ease-out), left 220ms var(--ease-out), width 220ms var(--ease-out), height 220ms var(--ease-out);
+  }
+}
+
+.tour__card {
+  position: fixed;
+  display: grid;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--tintora-border-modal);
+  border-radius: var(--tintora-radius-18);
+  background: var(--tintora-surface-modal);
+  box-shadow: var(--tintora-shadow-modal);
+  color: var(--tintora-text);
+  font-family: var(--tintora-font-family);
+  transition: opacity var(--dur-fade) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour__spot[data-moving] {
+    transition: none;
+  }
+}
+
+.tour__step {
+  margin: 0;
+  color: var(--tintora-text-muted);
+  font: var(--tintora-font-caption);
+}
+
+.tour__title {
+  margin: 0;
+  font: var(--tintora-font-title);
+}
+
+.tour__body {
+  margin: 0;
+  font: var(--tintora-font-body);
+}
+
+.tour__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tour__moves {
+  display: flex;
+  gap: 8px;
+}

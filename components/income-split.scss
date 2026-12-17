@@ -1,0 +1,79 @@
+// A card: the surface is cream in both themes, so ink text and card-muted labels.
+.section-card.income-split {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 16px;
+  color: var(--tintora-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.income-split {
+  p {
+    margin: 4px 0 0;
+    font: var(--tintora-font-body);
+  }
+
+  &__caption {
+    color: var(--tintora-text-on-card-muted);
+  }
+
+  &__deficit {
+    color: var(--status-over-ink);
+  }
+
+  &__bar {
+    display: flex;
+    gap: 2px;
+    height: 22px;
+    overflow: hidden;
+    border-radius: var(--tintora-radius-pill);
+  }
+
+  &__segment {
+    flex-basis: 0;
+    min-width: 4px;
+  }
+
+  // What was kept is hatched, so it is not told by colour alone.
+  [data-kept] {
+    background: repeating-linear-gradient(135deg, var(--tintora-color-success) 0 3px, color-mix(in srgb, var(--tintora-color-success) 35%, transparent) 3px 6px);
+  }
+
+  &__legend {
+    width: 100%;
+    border-collapse: collapse;
+    font: var(--tintora-font-body);
+
+    th,
+    td {
+      padding: 7px 0;
+      font-weight: inherit;
+      text-align: end;
+    }
+
+    th {
+      text-align: start;
+      overflow-wrap: anywhere;
+    }
+
+    td {
+      padding-inline-start: 12px;
+      white-space: nowrap;
+    }
+
+    td:last-child {
+      width: 1%;
+      min-width: 3.5em;
+      color: var(--tintora-text-on-card-muted);
+    }
+  }
+
+  &__dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-inline-end: 8px;
+    border-radius: var(--tintora-radius-pill);
+  }
+}

@@ -1,0 +1,59 @@
+@use "../styles/breakpoints" as *;
+
+// A card: ink text and card-muted captions in both themes. Stacked, with a hairline between cells; in a row from a tablet up.
+.section-card.summary-band {
+  display: block;
+  padding: 12px 8px;
+  font-variant-numeric: tabular-nums;
+
+  @include from-tablet {
+    padding-block: 20px;
+  }
+}
+
+.summary-band {
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  &__cells {
+    display: grid;
+
+    @include from-tablet {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+    }
+  }
+
+  &__cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 16px;
+
+    & + & {
+      border-top: 1px solid var(--tintora-line);
+    }
+
+    @include from-tablet {
+      padding: 2px 24px;
+
+      & + & {
+        border-top: 0;
+        border-left: 1px solid var(--tintora-line);
+      }
+    }
+  }
+
+  &__caption {
+    color: var(--tintora-text-on-card-muted);
+    font: var(--tintora-font-body);
+  }
+
+  // No colour here: the cell's tone class sets it.
+  &__figure {
+    font: var(--tintora-font-stat-value);
+    letter-spacing: var(--tintora-tracking-tight);
+  }
+}

@@ -1,0 +1,100 @@
+@use "../styles/breakpoints" as *;
+@use "../styles/focus-ring" as *;
+
+// Outside any card, so it takes the page's text colours (they follow the theme).
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--tintora-text);
+
+  &__heading,
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__title {
+    margin: 0;
+    font: var(--tintora-font-title);
+    letter-spacing: var(--tintora-tracking-tight);
+  }
+
+  .updated-at {
+    margin: 4px 0 0;
+    color: var(--tintora-text-muted);
+    font: var(--tintora-font-body);
+  }
+
+  @media (max-width: 767px) {
+    &__controls {
+      width: 100%;
+    }
+  }
+}
+
+// Transactions and Budget draw their controls as cream pills, in both themes. The card colours go on each pill, not on the
+// row: a primary or outline button there keeps the page's. Never inside a dialog: the forms that open from this row are
+// its DOM descendants.
+.page-head:is(.page-head--transactions, .page-head--budget) .page-head__controls {
+  .tintora-select:not(dialog *) {
+    --tintora-select-font-size: 0.875rem;
+  }
+
+  .tintora-select__trigger:not(dialog *) {
+    height: 36px;
+    padding-inline: 16px;
+    border-radius: var(--tintora-radius-pill);
+    background-color: var(--tintora-surface-card);
+    box-shadow: var(--tintora-shadow-card);
+    color: var(--tintora-color-ink);
+    font-weight: var(--tintora-font-weight-bold);
+
+    &[aria-expanded="true"] {
+      background-color: var(--tintora-chip-bg);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:enabled:hover {
+        background-color: var(--tintora-chip-bg);
+      }
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  // The stepper's chevrons and icon buttons: Tintora takes their colours from variables, hover and disabled included.
+  :is(.month-nav__arrow, .tintora-icon-button):not(dialog *) {
+    --tintora-button-fg: var(--tintora-color-ink);
+    --tintora-button-fg-hover: var(--tintora-color-ink);
+    --tintora-button-fg-pressed: var(--tintora-color-ink);
+    --tintora-button-bg: var(--tintora-surface-card);
+    --tintora-button-bg-hover: var(--tintora-chip-bg);
+    --tintora-button-bg-pressed: var(--tintora-chip-bg-hover);
+    --tintora-button-shadow: var(--tintora-shadow-card);
+    --tintora-button-border-radius: var(--tintora-radius-pill);
+  }
+
+  .tintora-search-input:not(dialog *) {
+    --tintora-surface-field: var(--tintora-surface-card);
+    --tintora-border-field: transparent;
+    --tintora-text: var(--tintora-color-ink);
+    --tintora-text-muted: var(--tintora-text-on-card-muted);
+    height: 36px;
+    box-shadow: var(--tintora-shadow-card);
+
+    &:focus-within {
+      @include focus-ring;
+    }
+
+    @include below-tablet {
+      height: 44px;
+    }
+  }
+}

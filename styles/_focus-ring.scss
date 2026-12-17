@@ -1,0 +1,4 @@
+@mixin focus-ring($offset: 2px) {
+  outline: 2px solid var(--tintora-focus);
+  outline-offset: $offset;
+}

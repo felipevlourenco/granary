@@ -1,0 +1,1 @@
+ALTER TABLE "exchange_rates" ADD COLUMN "updated_at" timestamp with time zone DEFAULT now() NOT NULL;

@@ -1,0 +1,2 @@
+ALTER TABLE "auth_users" ADD COLUMN "language" text;--> statement-breakpoint
+ALTER TABLE "auth_users" ADD CONSTRAINT "auth_users_language" CHECK ("auth_users"."language" IS NULL OR "auth_users"."language" IN ('pt-BR', 'en'));

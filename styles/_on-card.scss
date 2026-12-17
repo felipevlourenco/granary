@@ -1,0 +1,54 @@
+/* The app's light surfaces use this palette in either page theme. */
+$card-palette: (
+  text: var(--tintora-color-ink),
+  text-muted: var(--tintora-text-on-card-muted),
+  text-faint: var(--tintora-text-on-card-muted),
+  text-nav-idle: var(--tintora-text-on-card-muted),
+  text-placeholder: var(--tintora-text-on-card-muted),
+  text-error: var(--tintora-color-destructive),
+  line: color-mix(in srgb, var(--tintora-color-ink) 10%, transparent),
+  line-strong: color-mix(in srgb, var(--tintora-color-ink) 30%, transparent),
+  surface-field: color-mix(in srgb, var(--tintora-color-white) 85%, transparent),
+  border-field: color-mix(in srgb, var(--tintora-color-ink) 8%, transparent),
+  border-field-hover: var(--tintora-line-strong),
+  fill-subtle: var(--tintora-chip-bg),
+  fill-subtle-hover: var(--tintora-chip-bg-hover),
+  fill-subtle-pressed: var(--tintora-chip-bg-hover),
+  fill-ghost-hover: color-mix(in srgb, var(--tintora-color-ink) 8%, transparent),
+  tag-bg: color-mix(in srgb, var(--tintora-color-ink) 7%, transparent),
+  tag-fg: var(--tintora-color-ink),
+  focus: var(--tintora-color-accent-deep),
+  status-info-bg: color-mix(in srgb, var(--tintora-color-sleep) 8%, transparent),
+  status-info-border: color-mix(in srgb, var(--tintora-color-sleep) 28%, transparent),
+  status-info-fg: var(--tintora-color-sleep),
+  status-success-bg: color-mix(in srgb, var(--tintora-color-steps) 9%, transparent),
+  status-success-border: color-mix(in srgb, var(--tintora-color-steps) 30%, transparent),
+  status-success-fg: var(--tintora-color-steps),
+  status-warning-bg: color-mix(in srgb, #8a5600 10%, transparent),
+  status-warning-border: color-mix(in srgb, #8a5600 32%, transparent),
+  status-warning-fg: #8a5600,
+  status-error-bg: color-mix(in srgb, var(--tintora-color-destructive) 8%, transparent),
+  status-error-border: color-mix(in srgb, var(--tintora-color-destructive) 28%, transparent),
+  status-error-fg: var(--tintora-color-destructive)
+);
+
+$card-surfaces: ".on-card, .tintora-card--surface:not(.tintora-card--selected), .tintora-menu";
+
+html:root {
+  @each $name, $value in $card-palette {
+    --page-#{$name}: var(--tintora-#{$name});
+  }
+}
+
+:is(#{$card-surfaces}) {
+  @each $name, $value in $card-palette {
+    --tintora-#{$name}: #{$value};
+  }
+}
+
+/* Dialogs can be rendered inside cards but are painted on their own theme surface. */
+:is(#{$card-surfaces}) :where(.tintora-modal, .tintora-drawer) {
+  @each $name, $value in $card-palette {
+    --tintora-#{$name}: var(--page-#{$name});
+  }
+}

@@ -19,6 +19,9 @@
 /node_modules/
 /.next/
 /out/
+/.desktop/
+/next-env.d.ts
+*.tsbuildinfo
 /coverage/
 /test-results/
 /playwright-report/

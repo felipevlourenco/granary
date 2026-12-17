@@ -1,0 +1,18 @@
+nodeLinker: hoisted
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
+  electron: true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - tintora@1.26.0
+  - '@electron-forge/cli@8.1.2'
+  - '@electron-forge/core-utils@8.1.2'
+  - '@electron-forge/core@8.1.2'
+  - '@electron-forge/maker-base@8.1.2'
+  - '@electron-forge/multi-logger@8.1.2'
+  - '@electron-forge/plugin-base@8.1.2'
+  - '@electron-forge/publisher-base@8.1.2'
+  - '@electron-forge/shared-types@8.1.2'
+  - '@electron-forge/tracer@8.1.2'
+  - electron@45.8.1

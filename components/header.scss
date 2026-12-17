@@ -1,0 +1,138 @@
+@use "../styles/focus-ring" as *;
+@use "../styles/breakpoints" as *;
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  color: inherit;
+  font: var(--tintora-font-title);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.wordmark:focus-visible {
+  @include focus-ring();
+}
+
+/* Tintora's orange: the deep shade on light backgrounds, the bright one on dark. */
+.wordmark__mark {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+  color: var(--tintora-color-accent-deep);
+}
+
+@media (prefers-color-scheme: dark) {
+  .wordmark__mark {
+    color: var(--tintora-color-accent);
+  }
+}
+
+.app-header__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 32px;
+}
+
+/* Mobile first: below a tablet the links are in the drawer, behind the burger; from a tablet up they are this row. */
+.app-nav {
+  display: none;
+  gap: 4px;
+
+  @include from-tablet {
+    display: flex;
+  }
+}
+
+.app-header .app-burger {
+  order: -1;
+
+  @include from-tablet {
+    display: none;
+  }
+}
+
+.app-drawer__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app-drawer__close {
+  align-self: flex-end;
+}
+
+.app-drawer__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-drawer__nav .app-nav__link {
+  min-height: 48px;
+}
+
+.app-drawer__updated .updated-at {
+  padding-inline: 14px;
+}
+
+/* "Updated …" is in the drawer below a tablet. */
+.app-header__updated {
+  display: none;
+
+  @include from-tablet {
+    display: block;
+  }
+}
+
+.app-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--tintora-radius-pill);
+  font: var(--tintora-font-button);
+  color: var(--tintora-text-muted);
+  text-decoration: none;
+}
+
+.app-nav__link[aria-current="page"] {
+  background: var(--tintora-fill-subtle);
+  color: var(--tintora-text);
+}
+
+/* Hover only where there is a hover: a tap on a phone must not leave the link lit. */
+@media (hover: hover) and (pointer: fine) {
+  .app-nav__link:hover {
+    background: var(--tintora-fill-subtle);
+    color: var(--tintora-text);
+  }
+}
+
+.app-nav__link:focus-visible {
+  @include focus-ring();
+}
+
+.updated-at {
+  margin: 0;
+  font: var(--tintora-font-body);
+  color: var(--tintora-text-muted);
+}
+
+.app-header__end {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
