@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  required:
+    name: PR checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate PR title and test release versioning
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python3 .github/scripts/release.py check-title
+          python3 -m unittest discover -s .github/scripts
+      - name: Install workflow lint and secret scanning tools
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - name: Check workflows and scan tracked files for secrets
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          "$(go env GOPATH)/bin/actionlint"
+          scanner="$(go env GOPATH)/bin/gitleaks"
+          "$scanner" git --redact=100 --log-opts="$BASE_SHA..HEAD" .
+          snapshot="$(mktemp -d)"
+          git archive HEAD | tar -xf - -C "$snapshot"
+          "$scanner" dir --redact=100 "$snapshot"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: hashFiles('package.json') != ''
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        if: hashFiles('package.json') != ''
+      - name: Check the application
+        if: hashFiles('package.json') != ''
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm typecheck
+          pnpm test
