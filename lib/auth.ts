@@ -16,3 +16,7 @@ export async function requireUser(): Promise<UserId> {
 export function undoSigningKey(): string {
   return activeProfile().undoKey;
 }
+
+export function getProfileName(): string {
+  return activeProfile().name;
+}

@@ -2,7 +2,7 @@ const { createServer } = require("node:http");
 const { join } = require("node:path");
 const next = require("next");
 const { config } = require("../.next/required-server-files.json");
-const { openDemoProfile } = require("../.desktop/db-runtime.cjs");
+const { openLocalProfile, importBudget } = require("../.desktop/db-runtime.cjs");
 const { prepareRequest, requestStatus } = require("./request-guard.cjs");
 
 const parent = process.parentPort;
@@ -19,6 +19,8 @@ let handle;
 let origin;
 let capability;
 let stopping = false;
+let maintenance;
+const inFlight = new Set();
 
 const listener = createServer({
   headersTimeout: 10_000,
@@ -37,17 +39,18 @@ const listener = createServer({
   response.setHeader("Referrer-Policy", "no-referrer");
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Cache-Control", "private, no-store");
-  void handle(request, response).catch(() => {
+  const work = Promise.resolve().then(() => handle(request, response)).catch(() => {
     if (response.headersSent) response.destroy();
     else response.writeHead(500).end();
-  });
+  }).finally(() => inFlight.delete(work));
+  inFlight.add(work);
 });
 listener.on("upgrade", (_request, socket) => socket.destroy());
 
-async function start({ dataDir, capability: key }) {
+async function start({ dataDir, profile: metadata, importDirectory, capability: key }) {
   capability = key;
   const root = join(__dirname, "..");
-  profile = await openDemoProfile(dataDir, join(root, "drizzle"));
+  profile = await openLocalProfile(dataDir, join(root, "drizzle"), metadata, importDirectory);
   await new Promise((resolve, reject) => {
     listener.once("error", reject);
     listener.listen(0, hostname, () => {
@@ -66,6 +69,8 @@ async function start({ dataDir, capability: key }) {
 async function stop() {
   stopping = true;
   if (listener.listening) await new Promise((resolve) => listener.close(resolve));
+  await Promise.all(inFlight);
+  await maintenance;
   await nextServer?.close();
   await profile?.close();
 }
@@ -85,5 +90,15 @@ parent.on("message", ({ data }) => {
     Promise.resolve(starting).catch(() => {}).then(stop).then(
       () => process.exit(0), () => process.exit(1),
     );
+  }
+  if (data.type === "import-budget" && !stopping && profile) {
+    if (maintenance) {
+      parent.postMessage({ type: "budget-result", id: data.id, result: { error: "busy" } });
+      return;
+    }
+    maintenance = importBudget(profile.db, profile.userId, data.path, data.year).then(
+      (count) => parent.postMessage({ type: "budget-result", id: data.id, result: { count } }),
+      (error) => parent.postMessage({ type: "budget-result", id: data.id, result: { error: error.code ?? "import" } }),
+    ).finally(() => { maintenance = undefined; });
   }
 });

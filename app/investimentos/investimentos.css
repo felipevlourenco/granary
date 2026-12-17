@@ -1,0 +1,6 @@
+/* A column card like Cadastros: the title and the tabs on top, the tab below. */
+.section-card.investimentos {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}

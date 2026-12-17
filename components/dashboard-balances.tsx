@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Card } from "tintora";
@@ -29,6 +30,7 @@ export function DashboardBalances({ accounts, bills, children }: Props) {
         <h2 id="balances-title" className="section-card__title">
           {t("balances")}
         </h2>
+        <Link href="/cadastros" className="balances__link">{t("balancesCard.viewAccounts")}</Link>
       </header>
       <div>
         {availableByCurrency(accounts, bills).map(({ currency, availableCents }) => (
@@ -42,9 +44,9 @@ export function DashboardBalances({ accounts, bills, children }: Props) {
         {accounts.map((a) => (
           <li key={a.id}>
             <span>
-              <span className="balances__account">
+              <Link href={`/contas/${a.id}`} className="balances__account">
                 <TileLabel label={a.name} icon={a.bankIcon} />
-              </span>
+              </Link>
               {a.trackingOnly && <small className="balances__caption">{t("trackingOnly")}</small>}
             </span>
             <span className="balances__value" data-negative={a.cents < 0 || undefined}>
@@ -115,6 +117,7 @@ export function BalancesInvestments({ summary, rates, hasAccounts }: { summary: 
             )}
           </>
         ) : null}
+        <Link href="/investimentos" className="balances__link">{t("balancesCard.viewSummary")}</Link>
       </div>
     </section>
   );

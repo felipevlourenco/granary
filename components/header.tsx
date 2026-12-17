@@ -4,6 +4,7 @@ import { Skeleton } from "tintora";
 import type { Locale } from "@/i18n/locales";
 import { formatShortDate } from "@/lib/format";
 import { AppNav } from "./app-nav";
+import { ProfileButton } from "./profile-controls";
 import "./header.scss";
 
 /** The logo and wordmark link back to the dashboard. */
@@ -31,7 +32,6 @@ interface Props {
 }
 
 function Shell({ end }: { end?: React.ReactNode }) {
-  const t = useTranslations("shell");
   return (
     <header className="app-header">
       <div className="app-header__brand">
@@ -40,7 +40,7 @@ function Shell({ end }: { end?: React.ReactNode }) {
       </div>
       <div className="app-header__end">
         {end && <div className="app-header__updated">{end}</div>}
-        <span className="updated-at">{t("demoProfile")}</span>
+        <ProfileButton showName />
       </div>
     </header>
   );

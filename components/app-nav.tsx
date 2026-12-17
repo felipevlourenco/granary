@@ -9,6 +9,12 @@ import { Drawer, IconButton } from "tintora";
 const SECTIONS = [
   { href: "/", key: "dashboard" },
   { href: "/transactions", key: "transactions" },
+  { href: "/budget", key: "budget" },
+  { href: "/analise", key: "analysis" },
+  { href: "/cartoes", key: "cards" },
+  { href: "/investimentos", key: "investments" },
+  { href: "/cadastros", key: "setup" },
+  { href: "/configuracoes", key: "settings" },
 ] as const;
 
 const lines = (d: string) => (

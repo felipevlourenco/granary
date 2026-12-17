@@ -1,0 +1,10 @@
+// Four sections: the year, month by month, the month's detail, and what to adjust.
+.page__rows.analise {
+  gap: 32px;
+}
+
+.analise__adjust {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

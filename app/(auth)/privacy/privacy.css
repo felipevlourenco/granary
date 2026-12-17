@@ -1,0 +1,35 @@
+.privacy {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
+}
+
+/* Tintora's Card spreads its children (space-between): one column instead. */
+.privacy__card {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  justify-items: center;
+  width: min(100%, 560px);
+}
+
+.privacy__text {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  line-height: 1.5;
+}
+
+.privacy__text h1,
+.privacy__text h2 {
+  margin: 0;
+}
+
+.privacy__text h2 {
+  font: var(--tintora-font-heading);
+}
+
+.privacy__text p {
+  margin: 4px 0 0;
+}

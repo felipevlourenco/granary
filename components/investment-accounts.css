@@ -1,0 +1,76 @@
+.investment-accounts {
+  display: grid;
+  gap: 16px;
+  color: var(--tintora-color-ink);
+}
+
+.investment-accounts__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.investment-accounts__head p {
+  margin: 0;
+}
+
+.investment-accounts__muted {
+  color: var(--tintora-text-on-card-muted);
+}
+
+.investment-accounts__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.investment-accounts__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  border-top: 1px solid var(--tintora-line);
+}
+
+.investment-accounts__name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: var(--tintora-font-weight-bold);
+}
+
+.investment-accounts__value {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.investment-accounts__value small {
+  font: var(--tintora-font-caption);
+}
+
+.investment-accounts__subtitle {
+  margin: 0 0 8px;
+  font: var(--tintora-font-label);
+}
+
+.investment-accounts__form {
+  display: grid;
+  gap: 16px;
+}
+
+/* "#account-<id>" from Painel's card lands on the row, below the sticky header. */
+.investment-accounts__row {
+  scroll-margin-top: 80px;
+}
+
+.investment-accounts__row:target {
+  background: var(--tintora-tint-accent);
+  border-radius: var(--r-control);
+}

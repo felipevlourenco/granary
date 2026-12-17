@@ -120,7 +120,7 @@ export async function getBillItems(db: Db, userId: UserId, billId: number): Prom
     .innerJoin(cardBills, eq(cardBills.id, billItems.billId))
     .innerJoin(cards, eq(cards.id, cardBills.cardId))
     .where(and(eq(billItems.billId, billId), ownedBy(cards.userId, userId)))
-    .orderBy(asc(transactions.date), asc(transactions.id));
+    .orderBy(asc(transactions.date), asc(transactions.displayOrder), asc(transactions.id));
 }
 
 /** What the cards owe: every item on an unpaid bill, parcelas still to come included. */

@@ -182,7 +182,8 @@ export function TransactionForm({ open, defaultDate, categories, methods, accoun
               options={categories.filter((c) => !c.archived)}
               type={offered}
               value={category}
-              onValueChange={(next) => {
+              onValueChange={(next, createdKind) => {
+                if (switchable && createdKind && createdKind !== type) switchTo(createdKind);
                 setCategory(next);
                 markEdited("categoryId");
               }}

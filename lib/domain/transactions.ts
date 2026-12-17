@@ -84,7 +84,7 @@ async function selectTransactions(db: Db, userId: UserId, where?: SQL): Promise<
     .leftJoin(fromAccount, eq(transactions.fromAccountId, fromAccount.id))
     .leftJoin(toAccount, eq(transactions.toAccountId, toAccount.id))
     .where(and(ownedBy(transactions.userId, userId), where))
-    .orderBy(desc(transactions.date), desc(transactions.id));
+    .orderBy(desc(transactions.date), desc(transactions.displayOrder), desc(transactions.id));
 }
 
 /** A month's transactions of `year`, most recent first. */
@@ -173,7 +173,7 @@ export async function getDescriptionSuggestions(db: Db, userId: UserId): Promise
     .from(transactions)
     .innerJoin(categories, eq(transactions.categoryId, categories.id))
     .where(and(ownedBy(transactions.userId, userId), ne(categories.kind, "transfer"), isNull(categories.archivedAt)))
-    .orderBy(key, desc(transactions.date), desc(transactions.id));
+    .orderBy(key, desc(transactions.date), desc(transactions.displayOrder), desc(transactions.id));
   return rows
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((r) => ({ description: r.description, categoryId: String(r.categoryId), subgroup: r.subgroup, paymentMethodCode: r.paymentMethodCode }));

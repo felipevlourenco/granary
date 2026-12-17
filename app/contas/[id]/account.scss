@@ -1,0 +1,67 @@
+@use "../../../styles/breakpoints" as *;
+
+.section-card.account {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.account__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.account__note,
+.account__muted {
+  color: var(--tintora-text-on-card-muted);
+}
+
+.account__note {
+  margin: 0;
+  font: var(--tintora-font-body);
+}
+
+.account__totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0;
+}
+
+.account__totals dt {
+  font: var(--tintora-font-caption);
+  color: var(--tintora-text-on-card-muted);
+}
+
+.account__totals dd {
+  margin: 0;
+  font: var(--tintora-font-stat-value);
+  font-variant-numeric: tabular-nums;
+}
+
+.account__heading {
+  margin: 12px 0 0;
+  font: var(--tintora-font-button);
+}
+
+.account__edit {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  min-height: 40px;
+  color: var(--tintora-color-accent-deep);
+  font: var(--tintora-font-button);
+}
+
+/* A phone: the category column goes, the description keeps the room. */
+@include below-tablet {
+  .account__category {
+    display: none;
+  }
+}
+
+/* <small> shrinks the table's text under the 12px floor (T87). */
+.account small {
+  font: var(--tintora-font-caption);
+}

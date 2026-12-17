@@ -1,0 +1,120 @@
+@use "../styles/quiet-pressable" as *;
+@use "../styles/touch-edit" as *;
+
+.investments-grid {
+  display: grid;
+  gap: 16px;
+  color: var(--tintora-color-ink);
+}
+
+/* The account's name stays put while the months scroll under it. */
+/* It is as wide as the longest name and no wider, so the column is the same in every measure
+   (an auto table gave it whatever room the months left over). */
+.investments-grid :is(th:first-child) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 1%;
+  background: var(--tintora-surface-card);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.investments-grid__name {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 140px;
+}
+
+.investments-grid td {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+
+.investments-grid__value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+  min-width: 88px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  @include quiet-pressable($offset: 0, $animate: false);
+}
+
+.investments-grid__value-text {
+  @include touch-edit;
+}
+
+/* A finger needs the tall target; a mouse keeps the row as short as the other measures. */
+@media (pointer: coarse) {
+  .investments-grid__value {
+    min-height: 40px;
+  }
+}
+
+.investments-grid__value[data-carried],
+.investments-grid td[data-carried],
+.investments-grid__muted {
+  color: var(--tintora-text-on-card-muted);
+}
+
+.investments-grid__muted {
+  margin: 0;
+}
+
+.investments-grid__editor {
+  width: 120px;
+  margin-inline-start: auto;
+}
+
+.investments-grid__editor label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.investments-grid__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+/* An estimate (the month before, plus its aportes) is grey italic: it was not typed. */
+.investments-grid__value[data-carried],
+.investments-grid td[data-carried] {
+  font-style: italic;
+}
+
+.investments-grid__measure {
+  display: inline-block;
+  min-width: 88px;
+  padding-inline: 4px;
+  text-align: end;
+}
+
+/* The sign is in the text; the colour only helps. */
+.investments-grid__measure[data-tone="gain"] {
+  color: var(--tintora-color-steps);
+}
+
+.investments-grid__measure[data-tone="loss"] {
+  color: var(--tintora-color-destructive);
+}
+
+.investments-grid__measure[data-carried] {
+  color: var(--tintora-text-on-card-muted);
+  font-style: italic;
+}

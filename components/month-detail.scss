@@ -1,0 +1,157 @@
+@use "../styles/breakpoints" as *;
+
+// A section: its header on the page, its card below.
+.month-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+// A card: the surface is cream in both themes, so ink text and card-muted labels.
+.section-card.month-detail__card {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  color: var(--tintora-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.month-detail {
+  p,
+  ul {
+    margin: 0;
+  }
+
+  // Phone: name and tag, the bar, the amounts.
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name status"
+      "bar bar"
+      "amount amount";
+    align-items: center;
+    gap: 6px 14px;
+    padding: 10px 0;
+    border-top: 1px solid var(--tintora-chart-grid);
+    font: var(--tintora-font-body);
+
+    @include from-tablet {
+      grid-template-columns: minmax(150px, 200px) minmax(0, 1fr) 190px 130px;
+      grid-template-areas: "name bar amount status";
+      min-height: 48px;
+      padding: 6px 0;
+    }
+  }
+
+  &__row--total {
+    font: var(--tintora-font-label);
+
+    .month-detail__amount {
+      color: inherit;
+    }
+  }
+
+  // Not started: a name and its planned amount.
+  &--future &__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name amount";
+  }
+
+  &--future &__amount {
+    justify-self: end;
+  }
+
+  &__name {
+    display: flex;
+    grid-area: name;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font: var(--tintora-font-label);
+    overflow-wrap: anywhere;
+  }
+
+  &__dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--tintora-radius-pill);
+  }
+
+  &__bar {
+    grid-area: bar;
+  }
+
+  &__amount {
+    grid-area: amount;
+    color: var(--tintora-text-on-card-muted);
+
+    @include from-tablet {
+      justify-self: end;
+    }
+  }
+
+  &__status {
+    grid-area: status;
+    justify-self: end;
+  }
+
+  // On a phone the columns are gone: the header stays for screen readers.
+  &__row--head {
+    position: absolute;
+    clip-path: inset(50%);
+    color: var(--tintora-text-on-card-muted);
+    font: var(--tintora-font-label);
+
+    @include from-tablet {
+      position: static;
+      clip-path: none;
+      min-height: 34px;
+      border-top: 0;
+
+      > :nth-child(3),
+      > :nth-child(4) {
+        justify-self: end;
+      }
+    }
+  }
+
+  &__note,
+  &__legend {
+    color: var(--tintora-text-on-card-muted);
+    font: var(--tintora-font-caption);
+  }
+
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    li::before {
+      width: 14px;
+      height: 8px;
+      border-radius: var(--tintora-radius-pill);
+      background: var(--tintora-color-ink);
+      content: "";
+    }
+
+    li[data-key]::before {
+      width: 2px;
+      height: 12px;
+    }
+
+    li[data-key="today"]::before {
+      background: var(--tintora-color-accent-deep);
+    }
+  }
+}

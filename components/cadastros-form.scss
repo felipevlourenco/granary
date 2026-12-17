@@ -1,0 +1,74 @@
+@use "../styles/quiet-pressable" as *;
+
+/* The Cadastros forms and dialogs: also opened from the transaction pickers, so not tied to one page's css. */
+.cadastros-form {
+  display: grid;
+  gap: 16px;
+}
+
+.cadastros-form__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.cadastros-form__field {
+  display: grid;
+  gap: 6px;
+}
+
+.cadastros-form__label {
+  font: var(--tintora-font-caption);
+}
+
+.cadastros-form__note {
+  margin: 0;
+  font-size: var(--font-small);
+  color: var(--tintora-text-muted);
+}
+
+.cadastros-archive {
+  display: grid;
+  gap: 10px;
+  margin-block-start: 12px;
+}
+
+.cadastros-archive__option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.cadastros-form__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: var(--tintora-font-body);
+}
+
+/* T128: the symbols to choose from, 40 px each (the touch size), the chosen one outlined. */
+.glyph-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.glyph-picker__option {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--tintora-line);
+  border-radius: var(--r-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  @include quiet-pressable();
+}
+
+.glyph-picker__option[aria-pressed="true"] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}

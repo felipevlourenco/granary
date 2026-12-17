@@ -1,0 +1,128 @@
+@use "../styles/breakpoints" as *;
+
+.cadastros-categories {
+  display: grid;
+  gap: 16px;
+}
+
+/* The card is cream in both themes; the modals open inside this wrapper and keep Tintora's own look, so the ink is set on the page's parts, not here. */
+.cadastros-categories__group,
+.cadastros-categories__empty,
+.cadastros-categories__note {
+  color: var(--tintora-color-ink);
+}
+
+.cadastros-categories__bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cadastros-categories__group {
+  display: grid;
+  gap: 6px;
+}
+
+.cadastros-categories__group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cadastros-categories__group-name {
+  margin: 0;
+  font: var(--tintora-font-heading);
+}
+
+.cadastros-categories__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--tintora-line);
+  border-radius: 14px;
+}
+
+.cadastros-categories__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 40px;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 14px;
+  border-top: 1px solid var(--tintora-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.cadastros-categories__row[data-archived] {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  padding-block: 10px;
+}
+
+.cadastros-categories__row:first-child {
+  border-top: 0;
+}
+
+.cadastros-categories__row[data-dragging] {
+  opacity: 0.45;
+}
+
+.cadastros-categories__name {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.cadastros-categories__name small {
+  display: block;
+  font-weight: 400;
+  font-size: var(--font-small);
+  color: var(--tintora-text-on-card-muted);
+}
+
+.cadastros-categories__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cadastros-categories__grip {
+  cursor: grab;
+  color: var(--tintora-text-on-card-muted);
+  user-select: none;
+}
+
+.cadastros-categories__rename {
+  min-width: 0;
+  flex: 1;
+  padding: 4px 8px;
+  font: inherit;
+  color: var(--tintora-color-ink);
+  background: color-mix(in srgb, white 85%, transparent);
+  border: 1px solid var(--tintora-line-strong);
+  border-radius: var(--r-control);
+}
+
+.cadastros-categories__launches {
+  color: var(--tintora-text-on-card-muted);
+  font-size: var(--font-small);
+}
+
+.cadastros-categories__note,
+.cadastros-categories__empty {
+  margin: 0;
+  color: var(--tintora-text-on-card-muted);
+  font-size: var(--font-small);
+}
+
+/* A phone: the grip is for a mouse (the menu moves rows), and the launches count gives way. */
+@include below-tablet {
+  .cadastros-categories__row[data-archived] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cadastros-categories__launches,
+  .cadastros-categories__grip {
+    display: none;
+  }
+}

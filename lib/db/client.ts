@@ -8,6 +8,7 @@ interface LocalProfile {
   db: Db;
   userId: UserId;
   undoKey: string;
+  name: string;
 }
 
 declare global {
