@@ -11,7 +11,11 @@ import { accounts, billItems, cardBills, cards, categories, paymentMethods, tran
 import { getBillPaymentCategoryId, monthOf, paidBillFor, paidBillOf, syncBillItems } from "../../lib/domain/cards";
 import { lockLedger, monthFromDate, touchesClosedMonth } from "../../lib/domain/closed-months";
 import { checkUndoItems, sameUndoGraph, transactionBillGraph, undoReferences } from "../../lib/domain/deleted-transaction";
-import { linkedChangeRefusal, linksStillFit, restoreLinks } from "../../lib/domain/invoices";
+import { documentsEnabled } from "../../lib/domain/documents";
+import { linkedChangeRefusal, linksStillFit, linkWithin, outstandingOf, payable, restoreLinks } from "../../lib/domain/invoices";
+import { paymentForRequest } from "../../lib/domain/planned-invoices";
+import { attachDocumentToTransaction } from "../../lib/domain/transaction-documents";
+import { isUuid } from "../../lib/documents-api";
 import { signUndo, verifyUndo } from "../../lib/domain/transaction-undo-token";
 import { UNDO_SECONDS } from "../../lib/transaction-undo";
 import { ownedBy } from "../../lib/domain/scope";
@@ -23,7 +27,7 @@ import { appNow } from "../../lib/now";
 import { type FieldErrors, fieldErrors, type TransactionField, transactionFields, transactionSchema, translateErrors } from "../../lib/schemas/transaction.schema";
 
 export type SaveState =
-  | { ok: true; transactionId: number; errors?: never; message?: never }
+  | { ok: true; transactionId: number; attachFailed?: number; errors?: never; message?: never } // attachFailed: PDFs that did not reach the new transaction
   | { ok: false; errors?: FieldErrors; message?: string };
 
 function db() {
@@ -128,11 +132,28 @@ async function billPaymentRefusal(tx: Db, userId: UserId, billId: number, change
  * is marked paid with it, once closed (an open one still takes this month's purchases). A purchase on a paid bill keeps its amount, date, parcelas
  * and method. Returns the saved ID or the reason the write was refused.
  */
-async function write(userId: UserId, id: number | null, change: Change, billId: number | null = null): Promise<number | string> {
+/** T190: a payment made for an invoice. `requestId` is the form's: the same one never makes a second transaction. */
+interface InvoicePayment {
+  invoiceId: number;
+  requestId: string;
+}
+
+/** Thrown inside the database transaction so the new transaction is rolled back with its refused link; `key` is a key of "invoiceErrors". */
+class PaymentRefused extends Error {
+  constructor(readonly key: string) {
+    super(key);
+  }
+}
+
+async function write(userId: UserId, id: number | null, change: Change, billId: number | null = null, pay: InvoicePayment | null = null): Promise<number | string> {
   const { t, locale } = await messages();
   return db().transaction(async (tx) => {
     await lockLedger(tx, userId);
     if (!id) {
+      if (pay) {
+        const prior = await paymentForRequest(tx, userId, pay.requestId);
+        if (prior) return prior;
+      }
       if (change.date && await touchesClosedMonth(tx, userId, [monthFromDate(change.date)])) return t("monthClosed");
       const bad = await badReference(tx, userId, t, null, change, billId !== null);
       if (bad) return bad;
@@ -147,6 +168,12 @@ async function write(userId: UserId, id: number | null, change: Change, billId: 
       const [row] = await tx.insert(transactions).values({ ...change, userId } as typeof transactions.$inferInsert).returning({ id: transactions.id });
       await syncBillItems(tx, row.id);
       if (billId) await tx.update(cardBills).set({ paidBy: row.id }).where(eq(cardBills.id, billId));
+      if (pay) {
+        // It pays what the invoice still owes, at most what it cost (a partial payment is the transaction being smaller).
+        const owed = await outstandingOf(tx, userId, pay.invoiceId);
+        const linked = owed === null ? { ok: false as const, error: "invoiceNotFound" } : owed === 0 ? { ok: false as const, error: "nothingOwed" } : await linkWithin(tx, userId, pay.invoiceId, row.id, Math.min(change.amountCents!, owed), pay.requestId);
+        if (!linked.ok) throw new PaymentRefused(linked.error);
+      }
       return row.id;
     }
     const [old] = await tx.select().from(transactions).where(and(eq(transactions.id, id), ownedBy(transactions.userId, userId)));
@@ -185,6 +212,9 @@ async function write(userId: UserId, id: number | null, change: Change, billId: 
     await tx.update(transactions).set(change).where(and(eq(transactions.id, id), ownedBy(transactions.userId, userId)));
     if (movesBills) await syncBillItems(tx, id);
     return id;
+  }).catch(async (error: unknown) => {
+    if (error instanceof PaymentRefused) return (await getTranslations("invoiceErrors"))(error.key as never);
+    throw error;
   });
 }
 
@@ -219,9 +249,26 @@ export async function saveTransaction(_: SaveState, formData: FormData): Promise
   if (differs && change.toAmountCents == null) return { ok: false, errors: { toAmount: t("toAmountRequired") } };
   if (!differs && change.toAmountCents != null) return { ok: false, errors: { toAmount: t("toAmountSame") } };
 
+  // T189: PDFs uploaded in the form go on the new transaction once it is saved (a new one only, never a bill's payment).
+  const documentIds = id === null && billId === null ? [...new Set(formData.getAll("documentId").filter((v): v is string => typeof v === "string"))] : [];
+  if (documentIds.length) {
+    if (!documentsEnabled() || documentIds.length > 10 || !documentIds.every(isUuid)) return { ok: false, message: t("invalid") };
+    const [category] = await db().select({ kind: categories.kind, role: categories.role }).from(categories).where(and(eq(categories.id, change.categoryId as number), ownedBy(categories.userId, userId)));
+    if (!category || !payable(category, change.amountCents as number)) return { ok: false, message: (await getTranslations("invoiceErrors"))("transactionNotPayable") };
+  }
+
+  // T190: a new transaction made to pay an invoice (the budget's "create payment"), linked in the same database transaction.
+  const rawInvoice = formData.get("invoiceId");
+  const rawRequest = formData.get("requestId");
+  let pay: InvoicePayment | null = null;
+  if (rawInvoice) {
+    pay = { invoiceId: Number(rawInvoice), requestId: String(rawRequest ?? "") };
+    if (!documentsEnabled() || id !== null || billId !== null || !validId(pay.invoiceId) || !isUuid(pay.requestId)) return { ok: false, message: t("invalid") };
+  }
+
   let transactionId: number;
   try {
-    const result = await write(userId, id, change, billId);
+    const result = await write(userId, id, change, billId, pay);
     if (typeof result === "string") return { ok: false, message: result };
     transactionId = result;
   } catch (error) {
@@ -231,8 +278,12 @@ export async function saveTransaction(_: SaveState, formData: FormData): Promise
     if (check) return { ok: false, errors: { installments: t(check) } };
     throw error;
   }
+  let attachFailed = 0;
+  for (const documentId of documentIds) {
+    if (!(await attachDocumentToTransaction(db(), userId, transactionId, documentId)).ok) attachFailed++;
+  }
   refreshPages();
-  return { ok: true, transactionId };
+  return { ok: true, transactionId, ...(attachFailed ? { attachFailed } : {}) };
 }
 
 export type FieldState = { ok: true } | { ok: false; error?: string; message?: string }; // error: the field's, message: not tied to it

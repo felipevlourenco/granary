@@ -17,7 +17,7 @@ test("colliding ledger IDs, preferences and undo offers stay in their own profil
   const now = new Date(2030, 0, 21);
   const a = { id: "c59b2016-1a2e-4449-8c29-71cad4dc110e", name: "First demo", kind: "demo" } as const;
   const b = { id: "1162ef62-9739-470a-991c-b04d14fa4986", name: "Second demo", kind: "demo" } as const;
-  const open = (profile: typeof a | typeof b) => openLocalProfile(join(root, profile.id), migrations, profile, undefined, now);
+  const open = (profile: typeof a | typeof b) => openLocalProfile(join(root, profile.id, "db"), migrations, profile, undefined, now);
   let current: Awaited<ReturnType<typeof open>> | undefined;
   try {
     current = await open(a);
@@ -51,7 +51,7 @@ test("colliding ledger IDs, preferences and undo offers stay in their own profil
     expect(verifyUndo(token, current.userId, undoSigningKey())).toBeNull();
     await current.db.update(transactions).set({ description: "Second profile only" }).where(eq(transactions.id, second.id));
     await current.close();
-    await expect(openLocalProfile(join(root, a.id), migrations, b, undefined, now)).rejects.toThrow("different owner");
+    await expect(openLocalProfile(join(root, a.id, "db"), migrations, b, undefined, now)).rejects.toThrow("different owner");
 
     current = await open(a);
     const [reopened] = await getMonthTransactions(current.db, current.userId, 2030, "jan");

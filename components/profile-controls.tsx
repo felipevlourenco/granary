@@ -13,6 +13,7 @@ declare global {
     granary?: {
       profile(): Promise<{ name?: string; kind?: "local" | "demo" }>;
       manageProfiles(): Promise<DesktopResult>;
+      onResume(callback: () => void): () => void;
       importBudget(year: number): Promise<DesktopResult>;
     };
   }

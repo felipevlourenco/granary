@@ -10,7 +10,7 @@
     "forge": "./forge.config.cjs"
   },
   "scripts": {
-    "build": "NEXT_TELEMETRY_DISABLED=1 next build && pnpm build:desktop",
+    "build": "node desktop/prepare-pdf-assets.cjs && NEXT_TELEMETRY_DISABLED=1 next build && pnpm build:desktop",
     "build:desktop": "esbuild desktop/db-runtime.ts --bundle --platform=node --packages=external --outfile=.desktop/db-runtime.cjs",
     "start": "electron .",
     "package": "pnpm build && electron-forge package",
@@ -25,6 +25,7 @@
     "next": "16.5.0",
     "next-intl": "^4.16.3",
     "papaparse": "5.7.1",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.11.3",

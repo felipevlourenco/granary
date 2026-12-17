@@ -23,6 +23,8 @@ import { TRANSFER_METHOD } from "@/lib/schemas/payment-method.schema";
 import { UNDO_SECONDS } from "@/lib/transaction-undo";
 import { TransactionUndo, type UndoOffer } from "./transaction-undo";
 import { TransactionForm } from "./transaction-form";
+import type { AttachedDocument } from "./attachment-list";
+import { TransactionAttachments } from "./transaction-attachments";
 import { SaveStatus, useSaveFeedback } from "./save-feedback";
 import "./transaction-table.scss";
 
@@ -113,14 +115,16 @@ interface Props {
   suggestions: DescriptionSuggestion[]; // descriptions used before, for the entry row (T43)
   lastUpdated: string | null;
   selector: ReactNode; // the period stepper and month close, in the page head
-  filter?: ReactNode; // above the rows: the card chips and, with a card picked, its bill (T40)
+  filter?: ReactNode; // the card chips and the selected card’s bill above the rows
   search: ReactNode; // the search box
   summary?: ReactNode; // TX-V04: the month's figures, between the head and the list card; absent while searching
   matches?: number; // set while searching: how many entries match; `rows` holds the newest of them (T114)
+  /** Set when PDFs are on (T189): each transaction's documents and which ones can take one, as the server found them. */
+  documents?: { maxBytes: number; byTransaction: Record<number, AttachedDocument[]>; attachable: number[] };
 }
 
 /** The month's transactions, or a search's matches, under one header a day: add in a form, edit a field in place (click it), delete (asks first). */
-export function TransactionTable({ rows, closed, closures, month, defaultDate, today, colors, categories, methods, accounts, suggestions, lastUpdated, selector, filter, search, summary, matches }: Props) {
+export function TransactionTable({ rows, closed, closures, month, defaultDate, today, colors, categories, methods, accounts, suggestions, lastUpdated, selector, filter, search, summary, matches, documents }: Props) {
   const searching = matches !== undefined;
   const t = useTranslations("transactions");
   const closedMessage = useTranslations("transactionErrors")("monthClosed");
@@ -143,7 +147,8 @@ export function TransactionTable({ rows, closed, closures, month, defaultDate, t
   const restoreFocus = useRef(false);
   const [undoError, setUndoError] = useState<string | null>(null);
   const { announce, notice, savedRows } = useSaveFeedback();
-  const added = (id: number) => announce(t("entryAdded"), [id]);
+  const added = (id: number, attachFailed?: number) => announce(attachFailed ? t("entryAddedNoPdf", { count: attachFailed }) : t("entryAdded"), [id]);
+  const attachable = new Set(documents?.attachable);
 
   // After a delete the dialog hands focus back to the row's button, which is
   // gone: move it to "Novo lançamento". Runs after the Modal's own close effect.
@@ -347,7 +352,7 @@ export function TransactionTable({ rows, closed, closures, month, defaultDate, t
           <Table
             id={TABLE_ID}
             density="comfortable"
-            className="transactions__table"
+            className={documents ? "transactions__table transactions--documents" : "transactions__table"}
             scrollLabel={t("scroll")}
             onKeyDown={wide ? (event) => moveCursor(event) || climbToEntry(event) : undefined}
             onFocus={(event) => {
@@ -428,6 +433,16 @@ export function TransactionTable({ rows, closed, closures, month, defaultDate, t
                       {bills(row)}
                     </td>
                     <td className="transactions__actions">
+                      {documents && (documents.byTransaction[row.id]?.length || attachable.has(row.id)) ? (
+                        <TransactionAttachments
+                          transactionId={row.id}
+                          subject={row.description}
+                          documents={documents.byTransaction[row.id] ?? []}
+                          canAdd={attachable.has(row.id)}
+                          maxBytes={documents.maxBytes}
+                          cell={{ "data-cell": `${row.id}:attach`, tabIndex: wide && `${row.id}:attach` !== stop ? -1 : undefined, onFocus: () => wide && setCursor(`${row.id}:attach`) }}
+                        />
+                      ) : null}
                       {isLocked(row) ? <MonthLock label={closedMessage} /> : <IconButton icon={<TrashIcon />} aria-label={t("deleteOf", { description: row.description })}
                         data-cell={`${row.id}:delete`}
                         tabIndex={wide && `${row.id}:delete` !== stop ? -1 : undefined}
@@ -464,6 +479,7 @@ export function TransactionTable({ rows, closed, closures, month, defaultDate, t
           accounts={accounts}
           onClose={() => setAdding(false)}
           onSaved={added}
+          documents={documents && { maxBytes: documents.maxBytes }}
         />
 
         <Modal

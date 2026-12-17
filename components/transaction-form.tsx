@@ -2,10 +2,12 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/locales";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Alert, Button, Chip, Combobox, DateInput, Modal, TextField } from "tintora";
 import { useDateLocale } from "./use-date-locale";
 import { CategoryCombobox } from "./category-combobox";
+import { DocumentUploadField } from "./document-upload-field";
+import { discardDocument } from "@/lib/documents-upload";
 import { type SaveState, saveTransaction } from "@/app/transactions/actions";
 import { CURRENCY_SYMBOL, type Currency } from "@/lib/currency";
 import { billsLine } from "@/lib/domain/parcelas";
@@ -22,8 +24,20 @@ interface Props {
   methods: MethodOption[];
   accounts?: { value: string; label: string; currency: Currency }[]; // for a Transferência (T65): without any, TR is not offered
   onClose: () => void;
-  onSaved?: (id: number) => void;
+  onSaved?: (id: number, attachFailed?: number) => void;
+  /** Set when PDFs are on (T189): the new transaction can take receipts, attached when it is saved. */
+  documents?: { maxBytes: number };
   payment?: BillPayment; // opened by "Registrar pagamento": pre-filled, and saving pays the bill
+  invoicePayment?: InvoicePaymentPrefill; // opened from the budget's invoices (T190): pre-filled, and saving pays the invoice
+}
+
+/** A payment made for a planned invoice: the form opens with these, and what is saved is linked to the invoice in the same step. */
+export interface InvoicePaymentPrefill {
+  invoiceId: number;
+  title: string;
+  description: string;
+  amount: string; // as typed: what is still owed
+  categoryId: string;
 }
 
 /** A card bill's payment, as Novo lançamento opens it (T39). */
@@ -42,20 +56,23 @@ const TYPE_LABEL = { expense: "formTypeExpense", income: "formTypeIncome", trans
  * checks the fields before anything is sent; the server action checks them
  * again and writes. Mount it with a fresh `key` per opening for a clean form.
  */
-export function TransactionForm({ open, defaultDate, categories, methods, accounts = [], onClose, onSaved, payment }: Props) {
+export function TransactionForm({ open, defaultDate, categories, methods, accounts = [], onClose, onSaved, payment, invoicePayment, documents }: Props) {
   const t = useTranslations("transactions");
   const errorWords = useTranslations("transactionErrors");
+  const docWords = useTranslations("documents.transaction");
   const locale = useLocale() as Locale;
   const dateLocale = useDateLocale();
   const [method, setMethod] = useState<string | null>(payment?.paymentMethodCode ?? null);
-  const [category, setCategory] = useState<string | null>(payment?.categoryId ?? null);
+  const [category, setCategory] = useState<string | null>(payment?.categoryId ?? invoicePayment?.categoryId ?? null);
   // TX-V13: Despesa, Receita or Transferência filters the categories and the methods; a bill's or an invoice's payment has no switch.
-  const switchable = !payment;
+  const switchable = !payment && !invoicePayment;
   const [type, setType] = useState<TransactionType>("expense");
   const offered = switchable ? type : null;
   // Date, amount and parcelas are followed as typed, for the line naming the card bills.
   const [date, setDate] = useState(defaultDate);
-  const [amount, setAmount] = useState(payment?.amount ?? "");
+  const [amount, setAmount] = useState(payment?.amount ?? invoicePayment?.amount ?? "");
+  // One key per opening: a second submit of the same form gets the transaction back, never a second one (T190).
+  const [requestId] = useState(() => crypto.randomUUID());
   const [installments, setInstallments] = useState("1");
   const transfer = method === TRANSFER_METHOD;
   const [from, setFrom] = useState<string | null>(null);
@@ -76,6 +93,14 @@ export function TransactionForm({ open, defaultDate, categories, methods, accoun
   const count = Number(installments);
   const bills =
     card && cents && Number.isInteger(count) && count >= 1 && count <= 48 && date ? billsLine(t, locale, date, cents, count, card, currency) : t("atOnce");
+  // T189: PDFs the server has checked, held until Save; leaving without saving takes them off again.
+  const [uploaded, setUploaded] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const onBusyChange = useCallback((busy: boolean) => setUploading(busy), []);
+  const dismiss = () => {
+    uploaded.forEach((id) => void discardDocument(id));
+    onClose();
+  };
   const [, startTransition] = useTransition();
   const [state, submit, pending] = useActionState(async (previous: SaveState, formData: FormData): Promise<SaveState> => {
     const parsed = transactionSchema.safeParse(Object.fromEntries(formData));
@@ -83,7 +108,7 @@ export function TransactionForm({ open, defaultDate, categories, methods, accoun
     const result = await saveTransaction(previous, formData);
     if (result.ok) {
       onClose();
-      onSaved?.(result.transactionId);
+      onSaved?.(result.transactionId, result.attachFailed);
     }
     return result;
   }, { ok: false });
@@ -109,15 +134,15 @@ export function TransactionForm({ open, defaultDate, categories, methods, accoun
   return (
     <Modal
       open={open}
-      onClose={onClose}
-      title={payment ? t("pay") : t("new")}
+      onClose={dismiss}
+      title={payment ? t("pay") : invoicePayment ? t("payInvoice", { title: invoicePayment.title }) : t("new")}
       closeLabel={t("close")}
       actions={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={dismiss}>
             {t("cancel")}
           </Button>
-          <Button variant="primary" type="submit" form="transaction-form" loading={pending}>
+          <Button variant="primary" type="submit" form="transaction-form" loading={pending} disabled={uploading}>
             {t("save")}
           </Button>
         </>
@@ -139,6 +164,13 @@ export function TransactionForm({ open, defaultDate, categories, methods, accoun
       >
         {state.message && <Alert status="error">{state.message}</Alert>}
         {payment && <input type="hidden" name="billId" value={payment.billId} />}
+        {invoicePayment && (
+          <>
+            <input type="hidden" name="invoiceId" value={invoicePayment.invoiceId} />
+            <input type="hidden" name="requestId" value={requestId} />
+          </>
+        )}
+        {uploaded.map((id) => <input key={id} type="hidden" name="documentId" value={id} />)}
         {switchable && (
           <div role="group" aria-label={t("formType")} className="transaction-form__type">
             {TRANSACTION_TYPES.map((value) => (
@@ -173,7 +205,7 @@ export function TransactionForm({ open, defaultDate, categories, methods, accoun
             error={errors.toAmount}
           />
         )}
-        <TextField label={t("description")} name="description" defaultValue={payment?.description} error={errors.description} />
+        <TextField label={t("description")} name="description" defaultValue={payment?.description ?? invoicePayment?.description} error={errors.description} />
         <div className="transaction-form__grid">
           {!transfer && (
             <CategoryCombobox
@@ -183,6 +215,7 @@ export function TransactionForm({ open, defaultDate, categories, methods, accoun
               type={offered}
               value={category}
               onValueChange={(next, createdKind) => {
+                // A category saved as the other kind: the switch follows (and the pick below is kept).
                 if (switchable && createdKind && createdKind !== type) switchTo(createdKind);
                 setCategory(next);
                 markEdited("categoryId");
@@ -248,6 +281,19 @@ export function TransactionForm({ open, defaultDate, categories, methods, accoun
               error={errors.toAccountId}
             />
           </div>
+        )}
+        {documents && !payment && !transfer && (
+          <fieldset className="transaction-form__documents">
+            <legend>{docWords("formTitle")}</legend>
+            <p>{docWords("formHint")}</p>
+            <DocumentUploadField
+              maxBytes={documents.maxBytes}
+              attachLater
+              onBusyChange={onBusyChange}
+              onUploaded={(id) => void setUploaded((list) => (list.includes(id) ? list : [...list, id]))}
+              onRemoved={(id) => setUploaded((list) => list.filter((x) => x !== id))}
+            />
+          </fieldset>
         )}
       </form>
     </Modal>

@@ -1279,7 +1279,10 @@
       "loading": "Carregando prévia",
       "retry": "Tentar de novo",
       "download": "Baixar",
-      "fallback": "Se o documento não aparecer, seu navegador não mostra PDFs aqui: use Baixar."
+      "previous": "Página anterior",
+      "next": "Próxima página",
+      "page": "Página {page} de {total}",
+      "fallback": "A visualização do PDF está indisponível. Use Baixar para salvar o arquivo."
     },
     "form": {
       "kind": "Tipo",

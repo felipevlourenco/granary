@@ -1279,7 +1279,10 @@
       "loading": "Loading preview",
       "retry": "Retry",
       "download": "Download",
-      "fallback": "If the document does not appear, your browser cannot show PDFs here: use Download."
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {page} of {total}",
+      "fallback": "The PDF preview is unavailable. Use Download to save the file."
     },
     "form": {
       "kind": "Type",

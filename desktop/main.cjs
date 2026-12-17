@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, protocol, session, utilityProcess } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, session, utilityProcess } = require("electron");
 const { randomBytes, randomUUID } = require("node:crypto");
 const { mkdirSync } = require("node:fs");
 const { mkdir, readFile, rm } = require("node:fs/promises");
@@ -10,7 +10,8 @@ const pickerURL = "granary-profile://picker/index.html";
 const pickerFiles = new Map([
   ["/index.html", "text/html"], ["/picker.css", "text/css"], ["/picker.js", "text/javascript"],
 ]);
-const screenRequests = new Set(["mainFrame", "stylesheet", "script", "image", "font", "xhr", "other"]);
+const screenRequests = new Set(["mainFrame", "worker", "stylesheet", "script", "image", "font", "xhr", "other"]);
+const pdfExport = /^\/api\/documents\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\/content$/i;
 const csvExport = /^\/configuracoes\/export\/(entries|budget|investments|accounts|categories|methods)\.csv$/;
 
 protocol.registerSchemesAsPrivileged([{ scheme: "granary-profile", privileges: { standard: true, secure: true } }]);
@@ -146,11 +147,14 @@ async function activate(profile, nextRegistry, importDirectory) {
       finish({ requestHeaders });
     });
     desktopSession.on("will-download", (event, item, sender) => {
-      if (active !== next || sender !== webContents || !item.getURLChain().every((url) => sameOrigin(url) && csvExport.test(new URL(url).pathname))) {
+      const chain = item.getURLChain();
+      const url = new URL(item.getURL());
+      const pdf = pdfExport.test(url.pathname) && url.search === "?download=1";
+      if (active !== next || sender !== webContents || chain.length !== 1 || !sameOrigin(url.href) || (!pdf && !csvExport.test(url.pathname))) {
         event.preventDefault();
         return;
       }
-      item.setSaveDialogOptions({ filters: [{ name: "CSV", extensions: ["csv"] }] });
+      item.setSaveDialogOptions({ filters: [pdf ? { name: "PDF", extensions: ["pdf"] } : { name: "CSV", extensions: ["csv"] }] });
       next.downloads.add(item);
       item.once("done", () => next.downloads.delete(item));
     });
@@ -307,6 +311,12 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
   app.whenReady().then(async () => {
+    const reconcile = () => active?.child.postMessage({ type: "reconcile-documents" });
+    setInterval(reconcile, 24 * 60 * 60 * 1000).unref();
+    powerMonitor.on("resume", () => {
+      reconcile();
+      if (active && !active.window.isDestroyed()) active.window.webContents.send("profile:resume");
+    });
     registry = await loadRegistry(root);
     const profile = registry.profiles.find((item) => item.id === registry.last);
     if (profile) {
