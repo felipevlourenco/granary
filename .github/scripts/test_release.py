@@ -1,3 +1,4 @@
+import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -68,15 +69,30 @@ class ReleasePlanTests(unittest.TestCase):
             pending.return_value = [release]
             publish(path)
 
+            validate = call(["xcrun", "stapler", "validate", str(asset)], check=True)
             create = call([
                 "gh", "release", "create", "v0.3.1", "--repo", "example/granary", "--target", "commit",
                 "--title", "v0.3.1", "--generate-notes", "--notes-start-tag", "v0.3.0", "--draft",
             ], check=True)
             upload = call(["gh", "release", "upload", "v0.3.1", str(asset), "--repo", "example/granary", "--clobber"], check=True)
             edit = call(["gh", "release", "edit", "v0.3.1", "--repo", "example/granary", "--draft=false"], check=True)
-            self.assertEqual(run.call_args_list, [create, upload, edit])
+            self.assertEqual(run.call_args_list, [validate, create, upload, edit])
 
             run.reset_mock()
             pending.return_value = [release._replace(draft=True)]
             publish(path)
-            self.assertEqual(run.call_args_list, [upload, edit])
+            self.assertEqual(run.call_args_list, [validate, upload, edit])
+
+    @patch.dict("os.environ", {"GITHUB_REPOSITORY": "example/granary"})
+    @patch("release.subprocess.run", side_effect=subprocess.CalledProcessError(1, ["xcrun", "stapler"]))
+    @patch("release.pending_releases")
+    def test_refuses_to_publish_an_unstapled_dmg(self, pending, run):
+        release = PendingRelease("v0.3.2", "commit", "v0.3.1", False, True)
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            asset = release.dmg_path(path)
+            asset.touch()
+            pending.return_value = [release]
+            with self.assertRaises(subprocess.CalledProcessError):
+                publish(path)
+            run.assert_called_once_with(["xcrun", "stapler", "validate", str(asset)], check=True)
