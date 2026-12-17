@@ -1,3 +1,5 @@
+const { join } = require("node:path");
+
 const { GRANARY_SIGNING_IDENTITY: identity, GRANARY_SIGNING_KEYCHAIN: keychain } = process.env;
 
 if (Boolean(identity) !== Boolean(keychain)) {
@@ -16,6 +18,7 @@ module.exports = {
         optionsForFile: () => ({ hardenedRuntime: true }),
       },
     }),
+    icon: join(__dirname, "app", "Granary.icns"),
     appBundleId: "com.felipevlourenco.granary",
     // Keep Next's runtime and PGlite's WASM/data on the real filesystem.
     asar: false,
