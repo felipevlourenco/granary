@@ -8,5 +8,6 @@ contextBridge.exposeInMainWorld("granary", {
     ipcRenderer.on("profile:resume", listener);
     return () => { ipcRenderer.removeListener("profile:resume", listener); };
   },
+  saveBackup: () => ipcRenderer.invoke("profile:backup"),
   importBudget: (year) => ipcRenderer.invoke("profile:budget", year),
 });

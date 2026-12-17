@@ -1,5 +1,10 @@
 {
   "desktop": {
+    "backup": "Profile backup",
+    "backupHelp": "Save this profile’s ledger and PDFs. Anyone with the file can read its contents. To restore it into a new profile, use the profile picker.",
+    "backupSave": "Save backup…",
+    "backupSaved": "Profile backup saved.",
+    "backupError": "Could not save the profile backup. Check that the destination is writable and the profile’s PDFs are available.",
     "manage": "Switch profile",
     "profile": "Local profile",
     "unavailable": "The profile picker is unavailable.",

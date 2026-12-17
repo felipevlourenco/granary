@@ -25,6 +25,12 @@ Attach PDFs from a transaction’s paperclip or from an invoice. Open **Document
 
 Granary keeps PDF bytes in each profile’s `documents` directory and keeps the metadata, links, and reminder read state in its PGlite database. Preview and download work offline. The PDF limit is 10 MiB per file and 200 MiB per profile.
 
+## Back up and restore a profile
+
+In **Settings → Profile backup**, choose **Save backup** and select where to save the `.granarybackup` file. It includes the profile’s ledger, preferences, invoices, reminder read state, and ready PDF attachments. The archive is readable by anyone who has the file.
+
+In the profile picker, enter a new name, select **Restore from a Granary backup**, and choose the file. Granary validates it offline and adds a separate profile. You can open the restored profile from the list.
+
 ## Contributing
 
 Open changes as pull requests against `main`. Use a Conventional Commit title such as `feat: add a profile picker` and squash-merge after the **PR checks** job passes. Keep the validated title in the squash commit.

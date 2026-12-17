@@ -6,7 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { Button } from "tintora";
 import { setTimeZone } from "@/app/configuracoes/actions";
 
-type DesktopResult = { error?: string; cancelled?: boolean; count?: number };
+type DesktopResult = { ok?: boolean; error?: string; cancelled?: boolean; count?: number };
 
 declare global {
   interface Window {
@@ -14,6 +14,7 @@ declare global {
       profile(): Promise<{ name?: string; kind?: "local" | "demo" }>;
       manageProfiles(): Promise<DesktopResult>;
       onResume(callback: () => void): () => void;
+      saveBackup(): Promise<DesktopResult>;
       importBudget(year: number): Promise<DesktopResult>;
     };
   }
@@ -67,6 +68,26 @@ export function BudgetImport({ year }: { year: number }) {
       <Button type="submit" variant="secondary" size="small" loading={pending}>{t("chooseCSV")}</Button>
       {notice && <small role="status">{notice}</small>}
     </form>
+  );
+}
+
+export function ProfileBackup() {
+  const t = useTranslations("desktop");
+  const [notice, setNotice] = useState("");
+  const [pending, start] = useTransition();
+  return (
+    <div className="settings__import">
+      <Button variant="secondary" size="small" loading={pending} onClick={() => {
+        setNotice("");
+        start(async () => {
+          try {
+            const result = await window.granary?.saveBackup();
+            if (!result?.cancelled) setNotice(t(result?.ok ? "backupSaved" : "backupError"));
+          } catch { setNotice(t("backupError")); }
+        });
+      }}>{t("backupSave")}</Button>
+      {notice && <small role="status">{notice}</small>}
+    </div>
   );
 }
 
