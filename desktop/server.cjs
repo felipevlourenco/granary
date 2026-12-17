@@ -105,12 +105,22 @@ parent.on("message", ({ data }) => {
   }
   if (data.type === "import-budget" && !stopping && profile) {
     if (maintenance) {
-      parent.postMessage({ type: "budget-result", id: data.id, result: { error: "busy" } });
+      parent.postMessage({ type: "import-budget-result", id: data.id, result: { error: "busy" } });
       return;
     }
     maintenance = importBudget(profile.db, profile.userId, data.path, data.year).then(
-      (count) => parent.postMessage({ type: "budget-result", id: data.id, result: { count } }),
-      (error) => parent.postMessage({ type: "budget-result", id: data.id, result: { error: error.code ?? "import" } }),
+      (count) => parent.postMessage({ type: "import-budget-result", id: data.id, result: { count } }),
+      (error) => parent.postMessage({ type: "import-budget-result", id: data.id, result: { error: error.code ?? "import" } }),
+    ).finally(() => { maintenance = undefined; });
+  }
+  if (data.type === "backup" && !stopping && profile) {
+    if (maintenance) {
+      parent.postMessage({ type: "backup-result", id: data.id, result: { error: "busy" } });
+      return;
+    }
+    maintenance = profile.backup(data.path).then(
+      () => parent.postMessage({ type: "backup-result", id: data.id, result: { ok: true } }),
+      () => parent.postMessage({ type: "backup-result", id: data.id, result: { error: "backup" } }),
     ).finally(() => { maintenance = undefined; });
   }
   if (data.type === "reconcile-documents" && !stopping && profile && !reconciliation) {

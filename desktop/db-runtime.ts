@@ -14,6 +14,7 @@ import { ensureDefaults } from "../lib/domain/defaults";
 import { ownedBy } from "../lib/domain/scope";
 import { DiskStorage } from "../lib/storage/disk";
 import { sweepDocuments } from "../lib/domain/documents";
+import { exportProfileBackup, ingestProfileBackup } from "../lib/snapshot/profile";
 
 interface Profile {
   id: string;
@@ -117,6 +118,7 @@ export async function openLocalProfile(dataDir: string, migrationsFolder: string
       db,
       userId,
       storage,
+      backup: (path: string) => exportProfileBackup(db, storage, userId, path),
       reconcileDocuments: () => sweepDocuments(db, storage),
       close: () => closing ??= pg.close().finally(() => { globalThis.granaryLocalProfile = undefined; }),
     };
@@ -125,5 +127,19 @@ export async function openLocalProfile(dataDir: string, migrationsFolder: string
     throw error;
   } finally {
     opening = false;
+  }
+}
+
+// Runs in a separate utility process against a never-published directory.
+export async function restoreLocalProfile(dataDir: string, migrationsFolder: string, profile: Profile, archive: string) {
+  await mkdir(dataDir, { mode: 0o700 });
+  const pg = await PGlite.create({ dataDir, relaxedDurability: false });
+  try {
+    const db = drizzle(pg, { schema });
+    await migrate(db, { migrationsFolder });
+    const storage = await DiskStorage.open(join(dirname(dataDir), "documents"));
+    await ingestProfileBackup(db, storage, profile.id as UserId, profile.name, archive);
+  } finally {
+    await pg.close();
   }
 }

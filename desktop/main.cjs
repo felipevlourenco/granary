@@ -1,8 +1,8 @@
 const { app, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, session, utilityProcess } = require("electron");
 const { randomBytes, randomUUID } = require("node:crypto");
 const { mkdirSync } = require("node:fs");
-const { mkdir, readFile, rm } = require("node:fs/promises");
-const { dirname, join, resolve } = require("node:path");
+const { mkdir, mkdtemp, readFile, realpath, rename, rm } = require("node:fs/promises");
+const { basename, dirname, join, resolve, sep } = require("node:path");
 const { capabilityHeader } = require("./request-guard.cjs");
 const { loadRegistry, saveRegistry, profileName, profileDirectory } = require("./profile-registry.cjs");
 
@@ -207,6 +207,70 @@ function activeHandler(channel, handler) {
   });
 }
 
+function utilityRequest(child, type, fields, timeoutMs, waitForSpawn = false) {
+  const id = randomUUID();
+  return new Promise((resolve) => {
+    const finish = (result) => {
+      clearTimeout(timeout);
+      child.off("message", message);
+      child.off("exit", exit);
+      child.off("spawn", send);
+      resolve(result);
+    };
+    const message = (reply) => { if (reply.type === `${type}-result` && reply.id === id) finish(reply.result); };
+    const exit = () => finish({ error: "unavailable" });
+    const timeout = setTimeout(() => finish({ error: "timeout" }), timeoutMs);
+    child.on("message", message);
+    child.once("exit", exit);
+    const send = () => child.postMessage({ type, id, ...fields });
+    if (waitForSpawn) child.once("spawn", send);
+    else send();
+  });
+}
+
+const backupType = { name: "Granary Backup", extensions: ["granarybackup"] };
+
+async function restoreProfile(name) {
+  const selected = await dialog.showOpenDialog(picker, { properties: ["openFile"], filters: [backupType] });
+  if (selected.canceled || quitting) return { cancelled: true };
+
+  const profile = { id: randomUUID(), name, kind: "local" };
+  const finalDirectory = dirname(profileDirectory(root, profile));
+  let staging;
+  let moved = false;
+  try {
+    await mkdir(dirname(finalDirectory), { recursive: true, mode: 0o700 });
+    staging = await mkdtemp(join(dirname(finalDirectory), ".restore-"));
+    const child = utilityProcess.fork(join(__dirname, "restore.cjs"), [], {
+      serviceName: "Granary profile restore",
+      env: { NODE_ENV: "production" },
+    });
+    const exited = new Promise((resolve) => child.once("exit", resolve));
+    let response;
+    try {
+      response = await utilityRequest(child, "restore", { dataDir: join(staging, "db"), profile, archive: selected.filePaths[0] }, 180_000, true);
+    } finally {
+      if (child.pid) child.kill();
+      await exited;
+    }
+    if (!response.ok || quitting) return { error: "restore" };
+
+    await rename(staging, finalDirectory);
+    moved = true;
+    const next = { ...registry, profiles: [...registry.profiles, profile] };
+    await saveRegistry(root, next);
+    registry = next;
+    return { ok: true, restored: true };
+  } catch {
+    return { error: "restore" };
+  } finally {
+    if (staging && !moved) await rm(staging, { recursive: true, force: true }).catch(() => {});
+    if (moved && !registry.profiles.some(({ id }) => id === profile.id)) {
+      await rm(finalDirectory, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+}
+
 function openProfile(profile, profiles, importDirectory) {
   return activate(profile, { ...registry, profiles, last: profile.id }, importDirectory)
     .then(() => ({ ok: true }), async () => {
@@ -222,8 +286,9 @@ pickerHandler("picker:open", (id) => runExclusive(() => {
 }));
 pickerHandler("picker:create", (input, mode) => runExclusive(async () => {
   const name = profileName(input);
-  if (!name || !["local", "demo", "import"].includes(mode)) return { error: "name" };
+  if (!name || !["local", "demo", "import", "backup"].includes(mode)) return { error: "name" };
   if (registry.profiles.some((item) => item.name.toLowerCase() === name.toLowerCase())) return { error: "duplicate" };
+  if (mode === "backup") return restoreProfile(name);
   let importDirectory;
   if (mode === "import") {
     const selected = await dialog.showOpenDialog(picker, { properties: ["openDirectory"] });
@@ -271,22 +336,26 @@ activeHandler("profile:budget", (current, year) => runExclusive(async () => {
     properties: ["openFile"], filters: [{ name: "CSV", extensions: ["csv"] }],
   });
   if (result.canceled || quitting || active !== current) return { cancelled: true };
-  const [path] = result.filePaths;
-  const id = randomUUID();
-  return new Promise((resolve) => {
-    const finish = (reply) => {
-      clearTimeout(timeout);
-      current.child.off("message", message);
-      current.child.off("exit", exit);
-      resolve(reply);
-    };
-    const message = (reply) => { if (reply.type === "budget-result" && reply.id === id) finish(reply.result); };
-    const exit = () => finish({ error: "unavailable" });
-    const timeout = setTimeout(() => finish({ error: "busy" }), 30_000);
-    current.child.on("message", message);
-    current.child.once("exit", exit);
-    current.child.postMessage({ type: "import-budget", id, path, year });
-  });
+  return utilityRequest(current.child, "import-budget", { path: result.filePaths[0], year }, 30_000);
+}));
+
+activeHandler("profile:backup", (current) => runExclusive(async () => {
+  try {
+    const date = new Date().toISOString().slice(0, 10);
+    const selected = await dialog.showSaveDialog(current.window, {
+      defaultPath: join(app.getPath("documents"), `Granary-${date}.granarybackup`),
+      filters: [backupType],
+    });
+    if (selected.canceled || quitting || active !== current || !selected.filePath) return { cancelled: true };
+    const directory = await realpath(dirname(selected.filePath));
+    const managed = await realpath(app.getPath("userData"));
+    if (directory === managed || directory.startsWith(managed + sep)) return { error: "backup" };
+    const filename = basename(selected.filePath);
+    if (!filename.toLowerCase().endsWith(".granarybackup")) return { error: "backup" };
+    return await utilityRequest(current.child, "backup", { path: join(directory, filename) }, 180_000);
+  } catch {
+    return { error: "backup" };
+  }
 }));
 
 if (!app.requestSingleInstanceLock()) {

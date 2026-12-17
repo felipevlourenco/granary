@@ -1,5 +1,10 @@
 {
   "desktop": {
+    "backup": "Backup do perfil",
+    "backupHelp": "Salve os lançamentos e PDFs deste perfil. Qualquer pessoa com o arquivo pode ler seu conteúdo. Para restaurá-lo em um novo perfil, use o seletor de perfis.",
+    "backupSave": "Salvar backup…",
+    "backupSaved": "Backup do perfil salvo.",
+    "backupError": "Não foi possível salvar o backup. Verifique a pasta de destino e se os PDFs do perfil estão disponíveis.",
     "manage": "Trocar de perfil",
     "profile": "Perfil local",
     "unavailable": "O seletor de perfis está indisponível.",

@@ -15,6 +15,7 @@
 # Local finance data and generated app files
 /data/
 /backups/
+*.granarybackup
 /exports/
 /node_modules/
 /.next/

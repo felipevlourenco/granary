@@ -7,7 +7,7 @@ import { EXPORTS } from "@/lib/domain/export";
 import { repeatAllTours } from "@/app/configuracoes/actions";
 import { PageShell } from "@/components/page-shell";
 import { LanguageSetting } from "@/components/language-setting";
-import { BudgetImport, ProfileButton, TimeZoneSetting } from "@/components/profile-controls";
+import { BudgetImport, ProfileBackup, ProfileButton, TimeZoneSetting } from "@/components/profile-controls";
 import { Tour } from "@/components/tour";
 import { TourHelp } from "@/components/tour-help";
 import { getProfileName, requireUser } from "@/lib/auth";
@@ -42,6 +42,7 @@ export default async function SettingsPage() {
           <TourHelp screen="settings" />
         </header>
         <SettingsRow title={desktop("profile")} description={getProfileName()}><ProfileButton /></SettingsRow>
+        <SettingsRow title={desktop("backup")} description={desktop("backupHelp")}><ProfileBackup /></SettingsRow>
         <SettingsRow data-tour="settings-language" title={t("language")} description={t("languageHelp")}><LanguageSetting /></SettingsRow>
         <SettingsRow title={desktop("timeZone")} description={desktop("timeZoneHelp")}><TimeZoneSetting value={zone} /></SettingsRow>
         <SettingsRow title={t("exchangeRates")} description={desktop("offlineRates")}>
