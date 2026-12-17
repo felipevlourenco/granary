@@ -1,0 +1,208 @@
+@use "../styles/breakpoints" as *;
+@use "../styles/focus-ring" as *;
+
+// A section: its header on the page, its card below.
+.analysis-trend {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+// A card: the surface is cream in both themes, so ink text and card-muted labels.
+.section-card.analysis-trend__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 28px 56px;
+  padding: 20px;
+  border-radius: var(--tintora-radius-panel);
+  color: var(--tintora-color-ink);
+  font-variant-numeric: tabular-nums;
+
+  @include from-tablet {
+    padding: 28px 32px 24px;
+  }
+}
+
+.analysis-trend {
+  p {
+    margin: 0;
+  }
+
+  &__caption {
+    color: var(--tintora-text-on-card-muted);
+    font: var(--tintora-font-body);
+  }
+
+  &__lead {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+
+    @include from-tablet {
+      flex: 0 0 300px;
+    }
+  }
+
+  &__lead p.analysis-trend__total {
+    margin: 6px 0 12px;
+    font: var(--tintora-font-stat-value);
+    font-size: 3rem;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  &__lead p.analysis-trend__sentence {
+    margin-top: 16px;
+    font: var(--tintora-font-body);
+  }
+
+  &__switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: var(--tintora-font-label);
+  }
+
+  &__scroll {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-x: auto;
+    padding-block: 4px;
+
+    &:focus-visible {
+      @include focus-ring();
+    }
+
+    @include from-tablet {
+      // The chart's own minimum: with less room beside the figures it takes its own row.
+      flex: 1 1 560px;
+    }
+  }
+
+  &__chart {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 8px 10px;
+    min-width: 560px;
+    font: var(--tintora-font-caption);
+  }
+
+  // The labels sit on their gridlines; the invisible width comes from the longest one.
+  &__axis {
+    position: relative;
+    display: grid;
+    height: 260px;
+    min-width: 4.5em;
+    color: var(--tintora-chart-axis);
+    text-align: end;
+    white-space: nowrap;
+
+    span {
+      position: absolute;
+      right: 0;
+      translate: 0 -50%;
+    }
+  }
+
+  &__plot {
+    position: relative;
+    height: 260px;
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+  }
+
+  &__grid {
+    stroke: var(--tintora-chart-grid);
+    vector-effect: non-scaling-stroke;
+
+    &[data-zero] {
+      stroke: var(--tintora-color-ink);
+      stroke-width: 1.5px;
+    }
+  }
+
+  &__fill[data-tone="under"] {
+    fill: color-mix(in srgb, var(--tintora-color-success) 34%, transparent);
+  }
+
+  &__fill[data-tone="over"] {
+    fill: color-mix(in srgb, var(--tintora-color-destructive) 26%, transparent);
+  }
+
+  &__line,
+  &__projection {
+    fill: none;
+    stroke: var(--tintora-color-ink);
+    stroke-width: 2.75px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  // Dashed: the projection is not a fact, and the line says so without relying on colour.
+  &__projection {
+    stroke-width: 2.5px;
+    stroke-dasharray: 5 5;
+  }
+
+  &__dot {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: var(--tintora-radius-pill);
+    background: var(--tintora-color-ink);
+    translate: -50% -50%;
+
+    &[data-lowest] {
+      width: 12px;
+      height: 12px;
+      background: var(--status-over);
+    }
+
+    &[data-projection] {
+      width: 10px;
+      height: 10px;
+      border: 2px solid var(--tintora-color-ink);
+      background: var(--tintora-surface-card);
+      box-sizing: border-box;
+    }
+  }
+
+  &__zone,
+  &__label {
+    position: absolute;
+    white-space: nowrap;
+    font-weight: var(--tintora-font-weight-bold);
+  }
+
+  &__zone {
+    left: 8px;
+
+    &[data-tone="under"] {
+      top: 2px;
+      color: var(--status-under-ink);
+    }
+
+    &[data-tone="over"] {
+      bottom: 2px;
+      color: var(--status-over-ink);
+    }
+  }
+
+  &__months {
+    grid-column: 2;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    color: var(--tintora-chart-axis);
+    text-align: center;
+  }
+}

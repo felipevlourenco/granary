@@ -8,4 +8,7 @@ export const DASHBOARD_TOUR_STEPS: TourStep[] = [
   { key: "balances", targets: [".section-card.balances"] },
   { key: "result", targets: [".dashboard-annual"] },
   { key: "transactions", targets: ['.app-nav a[href="/transactions"]', ".app-burger"] },
+  { key: "budget", targets: ['.app-nav a[href="/budget"]', ".app-burger"] },
+  { key: "setup", targets: ['.app-nav a[href="/cadastros"]', ".app-burger"] },
+  { key: "settings", targets: ['.app-nav a[href="/configuracoes"]', ".app-burger"] },
 ];

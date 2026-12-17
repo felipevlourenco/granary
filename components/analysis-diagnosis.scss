@@ -1,0 +1,101 @@
+@use "../styles/breakpoints" as *;
+@use "../styles/focus-ring" as *;
+
+// A card: the surface is cream in both themes, so ink text and card-muted labels.
+.section-card.analysis-diagnosis {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  color: var(--tintora-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-diagnosis {
+  &__empty {
+    margin: 0;
+    color: var(--tintora-text-on-card-muted);
+    font: var(--tintora-font-body);
+  }
+
+  &__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // Phone: name and verdict, the suggestion, the link.
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name verdict"
+      "advice advice"
+      "link link";
+    align-items: center;
+    gap: 4px 14px;
+    padding: 10px 0;
+    border-top: 1px solid var(--tintora-chart-grid);
+    font: var(--tintora-font-body);
+
+    &:first-child {
+      border-top: 0;
+    }
+
+    @include from-tablet {
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        "name verdict . link"
+        "advice advice advice link";
+    }
+  }
+
+  &__name {
+    display: flex;
+    grid-area: name;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font: var(--tintora-font-label);
+    overflow-wrap: anywhere;
+  }
+
+  &__dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--tintora-radius-pill);
+  }
+
+  &__verdict {
+    grid-area: verdict;
+  }
+
+  .tintora-tag.analysis-diagnosis__tag--accent {
+    background-color: color-mix(in srgb, var(--tintora-color-accent) 18%, transparent);
+    color: inherit;
+  }
+
+  &__advice {
+    grid-area: advice;
+    color: var(--tintora-text-on-card-muted);
+  }
+
+  &__link {
+    display: inline-flex;
+    grid-area: link;
+    justify-self: start;
+    align-items: center;
+    min-height: 40px;
+    color: var(--accent-ink);
+    white-space: nowrap;
+
+    &:focus-visible {
+      @include focus-ring();
+    }
+
+    @include from-tablet {
+      justify-self: end;
+      min-height: 28px;
+    }
+  }
+}

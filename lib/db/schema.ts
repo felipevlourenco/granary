@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { CURRENCIES } from "../currency";
-import { boolean, check, foreignKey, index, integer, numeric, pgTable, pgView, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, foreignKey, index, integer, jsonb, numeric, pgTable, pgView, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 // Phase 2 schema (T21, spec doc "Schema do banco"), on Postgres since T29 (ADR-013).
 // Money = integer cents, dates = ISO "YYYY-MM-DD" text. Balances are derived,
@@ -108,7 +108,10 @@ export const categories = pgTable(
 export const transactions = pgTable(
   "transactions",
   {
-    id: integer("id").primaryKey().generatedByDefaultAsIdentity(), // also the order within a day
+    id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
+    displayOrder: bigint("display_order", { mode: "number" }).notNull().generatedByDefaultAsIdentity(),
+    sourceNamespace: text("source_namespace"),
+    sourceKey: text("source_key"),
     userId: userId(),
     date: text("date").notNull(),
     description: text("description").notNull(),
@@ -124,6 +127,8 @@ export const transactions = pgTable(
   },
   (t) => [
     unique("transactions_user_id_id").on(t.userId, t.id), // the target of invoice_transactions' composite foreign key (T187)
+    unique("transactions_source").on(t.userId, t.sourceNamespace, t.sourceKey),
+    check("transactions_source_pair", sql`(${t.sourceNamespace} IS NULL) = (${t.sourceKey} IS NULL)`),
     foreignKey({ columns: [t.userId, t.categoryId], foreignColumns: [categories.userId, categories.id] }),
     foreignKey({ columns: [t.userId, t.paymentMethodCode], foreignColumns: [paymentMethods.userId, paymentMethods.code] }),
     foreignKey({ columns: [t.userId, t.fromAccountId], foreignColumns: [accounts.userId, accounts.id] }),
@@ -139,6 +144,7 @@ export const transactions = pgTable(
     check("transactions_installments", sql`${t.installments} BETWEEN 1 AND 48 AND (${t.installments} = 1 OR is_card_method(${t.userId}, ${t.paymentMethodCode}))`),
     index("transactions_date").on(t.date),
     index("transactions_user_date").on(t.userId, t.date),
+    index("transactions_display_order").on(t.userId, t.date, t.displayOrder, t.id),
     index("transactions_category_date").on(t.categoryId, t.date),
   ],
 );
@@ -308,8 +314,7 @@ export const tourSeen = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.screen] })],
 );
 
-// Better Auth's four tables (T30, ADR-015), named auth_* to stay apart from the
-// bank `accounts`. Object keys are Better Auth's field names; ids are its strings.
+// Local owner. Keep the historical table name so existing ledger foreign keys remain valid.
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -321,73 +326,10 @@ export const authUsers = pgTable("auth_users", {
   image: text("image"),
   language: text("language"), // the person's choice (T96), 'pt-BR' or 'en'; null = follow the browser
   timeZone: text("time_zone"), // IANA name, kept in step with the browser's (T191): the calendar a due date is read in, also outside a request
+  budgetFolded: jsonb("budget_folded").$type<string[]>().notNull().default([]),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [check("auth_users_language", sql`${t.language} IS NULL OR ${t.language} IN ('pt-BR', 'en')`)]);
-
-/** Who may sign in (T70): by GitHub account id, by email, or both. Replaces the one id in GITHUB_ALLOWED_ID. */
-export const invites = pgTable(
-  "invites",
-  {
-    id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
-    githubId: text("github_id").unique(),
-    email: text("email").unique(),
-    createdAt: createdAt(),
-  },
-  (t) => [check("invites_who", sql`${t.githubId} IS NOT NULL OR ${t.email} IS NOT NULL`)],
-);
-
-export const authSessions = pgTable(
-  "auth_sessions",
-  {
-    id: text("id").primaryKey(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    token: text("token").notNull().unique(),
-    ipAddress: text("ip_address"),
-    userAgent: text("user_agent"),
-    userId: text("user_id")
-      .notNull()
-      .references(() => authUsers.id, { onDelete: "cascade" }),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [index("auth_sessions_user_id_idx").on(t.userId)],
-);
-
-export const authAccounts = pgTable(
-  "auth_accounts",
-  {
-    id: text("id").primaryKey(),
-    accountId: text("account_id").notNull(), // the provider's id for the person: GitHub's account id, Google's `sub`
-    providerId: text("provider_id").notNull(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => authUsers.id, { onDelete: "cascade" }),
-    accessToken: text("access_token"),
-    refreshToken: text("refresh_token"),
-    idToken: text("id_token"),
-    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
-    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
-    scope: text("scope"),
-    password: text("password"),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [index("auth_accounts_user_id_idx").on(t.userId)],
-);
-
-export const authVerifications = pgTable(
-  "auth_verifications",
-  {
-    id: text("id").primaryKey(),
-    identifier: text("identifier").notNull(),
-    value: text("value").notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [index("auth_verifications_identifier_idx").on(t.identifier)],
-);
 
 /** T132, T170: how many reais or dollars one euro is, fetched once a day from the exchange-rate API into every person's rows. Used only to add up Investimentos; empty means no rate. */
 export const exchangeRates = pgTable(

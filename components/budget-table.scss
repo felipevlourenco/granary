@@ -1,0 +1,374 @@
+@use "../styles/breakpoints" as *;
+@use "../styles/quiet-pressable" as *;
+
+.section-card.budget {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  color: var(--tintora-color-ink);
+}
+
+// The page's head: the year by the title, the view switch and the "⋯" at the end of the row.
+.page-head--budget .page-head__controls {
+  flex: 1 1 auto;
+}
+
+.budget-head__end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+// A phone shows one month, always the Previsto: no switch.
+.budget-head__view {
+  display: none;
+
+  @include from-tablet {
+    display: flex;
+  }
+}
+
+// On the page, not on a card: a cream pill like the other controls, in both themes.
+.page-head--budget .budget-head__view .query-chips {
+  background: var(--tintora-surface-card);
+  box-shadow: var(--tintora-shadow-card);
+}
+
+// The card's title names the year grid. A phone has no grid, so there it names the card without being drawn.
+.section-card.budget > .section-card__header {
+  min-height: 0;
+
+  .section-card__title {
+    font: var(--tintora-font-heading);
+  }
+
+  @include below-tablet {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+// The difference view's key, right after the title: two words around the gradient the cells are filled with.
+// Only the words are read. A phone has no grid, so no key either.
+.heat-legend {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  margin-inline-end: auto; // the fold buttons stay at the far end
+  color: var(--tintora-text-on-card-muted);
+  font: var(--tintora-font-caption);
+
+  @include from-tablet {
+    display: flex;
+  }
+}
+
+.heat-legend__bar {
+  width: 96px;
+  height: 10px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--tintora-line-strong);
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--tintora-color-destructive) 40%, transparent),
+    transparent,
+    color-mix(in srgb, var(--tintora-color-success) 40%, transparent)
+  );
+}
+
+// The year's figures above the grid. A phone keeps the month view alone (Q-08): no band.
+.budget-summary {
+  display: none;
+
+  @include from-tablet {
+    display: contents;
+  }
+}
+
+.budget-dial {
+  display: none;
+
+  @include from-tablet {
+    display: contents;
+  }
+}
+
+@include from-tablet {
+  .page:has(.budget-dial) {
+    padding-bottom: 96px;
+  }
+}
+
+// Phone only: one closed line that opens onto the accounts. Grey fill, no outline; the chevron turns when it opens.
+.budget-balances {
+  margin-block-end: 16px;
+  border-radius: var(--tintora-radius-20);
+  background: var(--tintora-fill-subtle);
+}
+
+.budget-balances__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: inherit;
+  cursor: pointer;
+  font: var(--tintora-font-label);
+  list-style: none; // the chevron below is the marker
+  touch-action: manipulation;
+  @include quiet-pressable($fill: var(--tintora-fill-subtle-hover), $animate: false);
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-block-end: 3px;
+    border-inline-end: 2px solid currentcolor;
+    border-block-end: 2px solid currentcolor;
+    transform: rotate(45deg);
+  }
+}
+
+.budget-balances[open] > .budget-balances__toggle::after {
+  margin-block: 3px 0;
+  transform: rotate(-135deg);
+}
+
+.budget-balances__list {
+  margin: 0;
+  padding: 0 16px 8px;
+  list-style: none;
+}
+
+.budget-balances__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding-block: 10px;
+  border-block-start: 1px solid var(--tintora-line);
+}
+
+.budget-balances__label,
+.budget-balances__note {
+  font: var(--tintora-font-caption);
+  color: var(--tintora-text-on-card-muted);
+  overflow-wrap: anywhere;
+}
+
+.budget-balances__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.budget-balances__label .bank-icon {
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 6px;
+  vertical-align: -3px;
+}
+
+.budget-balances__amount {
+  margin-inline-start: auto;
+  font: var(--tintora-font-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-balances__note {
+  flex-basis: 100%;
+}
+
+.budget-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline-end: 16px;
+  border: 1px solid var(--status-warn-border);
+  border-radius: var(--tintora-radius-20);
+  background: var(--status-warn-tint);
+}
+
+.budget-notice > .tintora-alert {
+  flex: 1 1 320px;
+  border: 0;
+  background: none;
+}
+
+.budget-notice > .tintora-button {
+  margin-block: 12px;
+  margin-inline-start: 18px;
+}
+
+/* Tap target: the value is a grey button, 44px tall, as on the phone's other tables. The editor takes its place, same size. */
+.budget__value,
+.budget__input {
+  min-height: 44px;
+  min-width: 88px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--tintora-radius-12);
+  color: inherit;
+  font: inherit;
+  text-align: end;
+}
+
+.budget__value {
+  background: var(--tintora-fill-subtle);
+  cursor: pointer;
+  @include quiet-pressable($fill: var(--tintora-fill-subtle-hover), $animate: false);
+}
+
+// The editing field: cream, ringed like the year grid's edited cell. 16px, or iOS zooms the page on focus.
+.budget__input {
+  width: 104px; // an input's own width is about 20 characters, which would push the names into a narrow strip
+  padding: 0 8px;
+  border: 2px solid var(--tintora-color-accent-deep);
+  background: var(--tintora-surface-card);
+  font-size: max(16px, var(--font-reading));
+}
+
+.budget__input[aria-invalid] {
+  border-color: var(--tintora-status-error-border);
+}
+
+.budget__error {
+  margin-block-start: 4px;
+  color: var(--tintora-status-error-fg);
+  font-size: var(--font-small);
+}
+
+// After a save before December: a tinted bar under the row, the whole width, the main choice first.
+.tintora-table.budget__table tbody .budget__offer-row > td {
+  padding-block: 4px 12px;
+  border-top: 0;
+}
+
+.budget__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--tintora-radius-12);
+  background: var(--tintora-tint-accent);
+
+  .tintora-button {
+    flex: 1 1 auto; // side by side when they fit, one under the other at full width when they do not
+    min-height: 44px;
+  }
+}
+
+// The phone's line above the list, and what each row spent: the bar, then the words. Normal weight under a bold name.
+.budget__intro {
+  margin: 0 0 8px;
+  color: var(--tintora-text-on-card-muted);
+  font: var(--tintora-font-caption);
+}
+
+// A closed month's sentence, right under that line: the values below are plain text.
+.budget__closed {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: var(--tintora-radius-12);
+  background: var(--tintora-fill-subtle);
+  font: var(--tintora-font-caption);
+}
+
+// The name takes its own line: the colour square leads a group's, the invoices button and the spent line follow underneath.
+.budget__name {
+  display: block;
+}
+
+.budget__table th .tintora-button {
+  min-height: 32px;
+  margin-block-start: 2px;
+  margin-inline-start: -8px; // the label, not the button's edge, lines up with the name
+  padding-inline: 8px;
+  color: var(--accent-ink);
+}
+
+.budget__spend {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 8px;
+  color: var(--tintora-text-on-card-muted);
+  font: var(--tintora-font-caption);
+
+  .budget-bar {
+    color: var(--tintora-color-ink); // the bar's fill and plan mark follow the text colour: ink, not the muted words
+  }
+}
+
+.budget__over {
+  color: var(--status-over-ink);
+
+  &[data-income] {
+    color: var(--status-under-ink);
+  }
+}
+
+/* A cell's note: a row of its own under the category's, lined up with its name, as it was typed. */
+.tintora-table.budget__table tbody .budget__note > td {
+  padding-block-start: 0;
+  padding-inline-start: calc(var(--tintora-table-cell-x) + 16px);
+  border-top: 0;
+  color: var(--tintora-text-on-card-muted);
+}
+
+.budget__note p {
+  margin: 0;
+  font: var(--tintora-font-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere; /* a long word wraps instead of widening the page */
+}
+
+/* Phone: tighter cells, so Ações stays on screen next to Previsto. */
+@include below-tablet {
+  .tintora-table.budget__table {
+    --tintora-table-cell-x: 8px;
+  }
+
+  /* A row with the 44px Previsto button (or its input) was 73px: 44 + 14 above + 14 below + 1px border, mostly air (T173). 2px keeps
+     the button at 44px and the row at about 49px. Every such row, not only the €0,00 ones, so typing a value does not make a row jump.
+     Closed months print text (about 45px as is) and stay out of it. */
+  .budget__table .sub-row:has(.budget__value, .budget__input) {
+    --tintora-table-cell-y: 2px;
+  }
+
+  /* The Previsto button is 10px wider than its text on each side: plain figures (groups, the total, a closed month) keep that room. */
+  .budget__table :is(th, td)[data-align="end"] {
+    padding-inline-end: calc(var(--tintora-table-cell-x) + 10px);
+  }
+
+  .budget__table td:has(> .budget__value, > .budget__input) {
+    padding-inline-end: var(--tintora-table-cell-x);
+  }
+
+  /* "Investimentos(Reservas" has no space to break at. */
+  .budget__table :is(th, td):first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.budget__month [data-category] {
+  scroll-margin-top: 96px;
+}
+
+.budget__month [data-target] > * {
+  background: color-mix(in srgb, var(--tintora-color-accent) 20%, transparent);
+}

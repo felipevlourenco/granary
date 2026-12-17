@@ -62,6 +62,7 @@ export function useBalanceTiles(accounts: AccountBalance[], bills: NextBills): B
     ...accounts.map((a) => ({
       key: `account-${a.id}`,
       label: a.name,
+      href: `/contas/${a.id}`,
       icon: a.bankIcon,
       cents: a.cents,
       currency: a.currency,

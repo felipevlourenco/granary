@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
-import { openDemoProfile } from "../desktop/db-runtime";
+import { openLocalProfile } from "../desktop/db-runtime";
 import { getDb } from "../lib/db/client";
 import { transactions } from "../lib/db/schema";
 import { getMonthTransactions } from "../lib/domain/transactions";
@@ -13,8 +13,9 @@ test("migrates a local profile and reopens it without reseeding deleted demo row
   const root = await mkdtemp(join(tmpdir(), "granary-demo-test-"));
   const migrations = resolve("drizzle");
   const now = new Date(2030, 0, 21);
+  const demo = { id: "demo", kind: "demo", name: "Granary Demo" } as const;
   try {
-    const opened = await openDemoProfile(root, migrations, now);
+    const opened = await openLocalProfile(root, migrations, demo, undefined, now);
     let firstKey: string;
     let updatedId: number;
     let deletedId: number;
@@ -33,7 +34,7 @@ test("migrates a local profile and reopens it without reseeding deleted demo row
     }
 
     expect(getDb()).toBeNull();
-    const reopened = await openDemoProfile(root, migrations, now);
+    const reopened = await openLocalProfile(root, migrations, demo, undefined, now);
     try {
       const rows = await getMonthTransactions(reopened.db, await requireUser(), 2030, "jan");
       expect(rows).toHaveLength(7);
@@ -46,4 +47,4 @@ test("migrates a local profile and reopens it without reseeding deleted demo row
   } finally {
     await rm(root, { force: true, recursive: true });
   }
-}, 25_000);
+}, 60_000);

@@ -1,7 +1,8 @@
-import { cookies } from "next/headers";
-
-/** The cookie the browser sets with its own time zone (components/time-zone.tsx): "this month" is the person's, not the server's (T181). */
-export const TIME_ZONE_COOKIE = "tz";
+import { eq } from "drizzle-orm";
+import { cache } from "react";
+import { requireUser } from "./auth";
+import { getDb } from "./db/client";
+import { authUsers } from "./db/schema";
 
 export const isTimeZone = (timeZone: string) => {
   try {
@@ -22,14 +23,15 @@ export function nowIn(timeZone: string, at = new Date()): Date {
   return new Date(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
 }
 
-/** Now, on the person's wall clock (UTC until their browser has said its time zone, and outside a request). */
+export const profileTimeZone = cache(async () => {
+  const db = getDb();
+  if (!db) return null;
+  const [row] = await db.select({ timeZone: authUsers.timeZone }).from(authUsers).where(eq(authUsers.id, await requireUser()));
+  return row?.timeZone && isTimeZone(row.timeZone) ? row.timeZone : null;
+});
+
+/** Match the profile's calendar, falling back to the device's time zone. */
 export async function appNow(): Promise<Date> {
-  let timeZone = "UTC";
-  try {
-    const given = (await cookies()).get(TIME_ZONE_COOKIE)?.value;
-    if (given && isTimeZone(given)) timeZone = given;
-  } catch {
-    // no request here (a script, a test): the server's own clock
-  }
-  return timeZone === "UTC" ? new Date() : nowIn(timeZone);
+  const timeZone = await profileTimeZone();
+  return timeZone ? nowIn(timeZone) : new Date();
 }

@@ -15,7 +15,8 @@ const envelope = z.object({
   purpose: z.literal("transaction-undo"),
   expiresAt: z.int().positive(),
   row: z.object({
-    id, userId: z.string().min(1), date, description: z.string(), amountCents: z.int32(),
+    id, displayOrder: z.int().positive(), sourceNamespace: z.string().nullable(), sourceKey: z.string().nullable(),
+    userId: z.string().min(1), date, description: z.string(), amountCents: z.int32(),
     categoryId: id, paymentMethodCode: z.string(), installments: z.int().min(1).max(48),
     fromAccountId: id.nullable(), toAccountId: id.nullable(), toAmountCents: id.nullable(),
   }),

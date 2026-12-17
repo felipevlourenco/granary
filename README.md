@@ -11,9 +11,13 @@ pnpm install --frozen-lockfile
 pnpm package
 ```
 
-Open `out/Granary-darwin-arm64/Granary.app`. The development bundle includes Electron, Next.js, PGlite, and its font. It runs without a Node.js or PostgreSQL installation and opens a synthetic demo profile with Dashboard and Transactions.
+Open `out/Granary-darwin-arm64/Granary.app`. The development bundle includes Electron, Next.js, PGlite, and its font. It runs without a Node.js or PostgreSQL installation.
 
-The local database lives in Granary's macOS application support directory under `granary/profiles/demo/db`. Edits persist after quitting. To test with a separate demo database, launch the bundle's executable with `--user-data-dir=/absolute/path/to/empty-directory`.
+Create an empty profile or choose synthetic demo data in the profile picker. Use the profile button in the header to switch profiles. Granary reopens the last active profile, including the demo from Phase 1 if it already exists.
+
+Each profile has its own PGlite database under `granary/profiles` in Granary's macOS application support directory. To test with a separate registry and profile directory, launch the bundle's executable with `--user-data-dir=/absolute/path/to/empty-directory`.
+
+The profile picker can import a legacy Numbers export into a new profile. Select the folder containing the monthly CSVs, `plano-de-contas.csv`, `real.csv`, and `previsto.csv`. Use Settings to import a Previsto CSV for a year with no budget or export the active profile's finance data.
 
 ## Contributing
 

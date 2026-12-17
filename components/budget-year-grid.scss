@@ -1,0 +1,512 @@
+@use "../styles/focus-ring" as *;
+@use "../styles/breakpoints" as *;
+@use "../styles/quiet-pressable" as *;
+
+/* The year grid is for a keyboard and a wide screen; narrower keeps the month view (budget-table.scss). */
+.budget__year {
+  display: none;
+}
+
+@include from-tablet {
+  .budget__year {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .budget__month {
+    display: none;
+  }
+}
+
+/* Both axes scroll inside the box, so the month names and the category column stay put. */
+.budget__year .tintora-table-scroll {
+  max-height: 70dvh;
+  overflow: auto;
+}
+
+.year-grid {
+  min-width: 1240px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sticky category cells must be opaque (values scroll under them), so a row's tint is
+   layered over the card colour instead of replacing it. */
+.year-grid :is(th, td) {
+  background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), var(--tintora-surface-card);
+}
+
+/* Every cell, not just the sticky one: Tintora's row hover would otherwise replace the tint. */
+@media (hover: hover) and (pointer: fine) {
+  .year-grid tbody tr:hover > :is(th, td) {
+    background:
+      linear-gradient(var(--tintora-fill-ghost-hover), var(--tintora-fill-ghost-hover)),
+      linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)),
+      var(--tintora-surface-card);
+  }
+
+  .year-grid tbody tr:hover > [data-current] {
+    background:
+      linear-gradient(var(--tintora-fill-ghost-hover), var(--tintora-fill-ghost-hover)),
+      linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)),
+      var(--tintora-tint-accent);
+  }
+}
+
+.year-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  color: var(--tintora-text-on-card-muted);
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: bottom;
+}
+
+.year-grid thead th:is([data-current], :last-child) {
+  color: var(--tintora-color-ink);
+}
+
+/* The current month's head has a rounded top. The cell itself stays opaque, so rows scrolling under it
+   don't show through the corners: the tint is a layer of its own behind the text. */
+.year-grid thead th[data-current] {
+  background: var(--tintora-surface-card);
+}
+
+.year-grid thead th[data-current]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 10px 10px 0 0;
+  background: var(--tintora-tint-accent);
+}
+
+.year-grid tbody th[scope="row"],
+.year-grid tfoot th[scope="row"],
+.year-grid thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 15rem;
+  text-align: start;
+}
+
+.year-grid thead th:first-child {
+  z-index: 3;
+}
+
+/* The current month's column. */
+.year-grid [data-current] {
+  background: var(--tintora-tint-accent);
+}
+
+.year-grid .year-total__year {
+  font-weight: 800;
+}
+
+/* A group row is a band: tinted, with a line above, so its total doesn't read as one more category. */
+.year-group :is(th, td) {
+  font-weight: 700;
+  border-top: 1px solid var(--tintora-line-strong);
+}
+
+.year-group {
+  --row-tint: color-mix(in srgb, var(--tintora-color-ink) 5%, transparent);
+}
+
+/* A band keeps its tint across the current month's column. */
+.year-grid :is(.year-group, .year-balance) [data-current] {
+  background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), var(--tintora-tint-accent);
+}
+
+.year-group__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 8px;
+  border-radius: 3px;
+  background: var(--tintora-color-success); /* Receitas; an expense group brings its own */
+  vertical-align: middle;
+}
+
+.year-line th[scope="row"] {
+  padding-inline-start: 2.5rem; /* under the group's colour square */
+  font-weight: 400;
+}
+
+/* Numbers line up: an editable value sits 6px inside its button, so bare ones and the headings do too. */
+.year-value {
+  display: block;
+  padding-inline: 6px;
+}
+
+.year-grid thead th[data-align="end"] {
+  padding-inline-end: calc(var(--tintora-table-cell-x) + 6px);
+}
+
+.year-fold {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-block: 0;
+  margin-inline: -4px 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--tintora-text-on-card-muted);
+  vertical-align: middle;
+  cursor: pointer;
+  // Keep the entire heading clickable via the absolutely positioned ::after.
+  @include quiet-pressable($offset: 0, $animate: false);
+}
+
+/* The whole name cell folds: the button's hit area stretches over it (the th is sticky, so it contains this). */
+.year-fold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.year-fold[aria-expanded="false"] svg {
+  rotate: -90deg;
+}
+
+.year-group__count {
+  margin-inline-start: 8px;
+  color: var(--tintora-text-on-card-muted);
+  font: var(--tintora-font-caption);
+}
+
+/* Receitas and Despesas: a heading over each block. */
+.year-grid .year-block th {
+  padding-block: 8px;
+  text-align: start;
+  font: var(--tintora-font-label);
+  letter-spacing: var(--tintora-tracking-wide);
+  text-transform: uppercase;
+}
+
+/* The title stays in sight when the months are scrolled sideways. */
+.year-block th span {
+  position: sticky;
+  left: var(--tintora-table-cell-x);
+}
+
+/* Air between Receitas and Despesas, so they read as two tables. */
+.year-grid .year-block--expense th {
+  padding-block-start: 32px;
+}
+
+.year-block--income th {
+  color: var(--status-under-ink);
+}
+
+.year-block--expense th {
+  color: var(--tintora-text-on-card-muted);
+}
+
+/* Group and total rows have no editable cell to give them height, so they pad for it. */
+.year-grid :is(.year-group, .year-total) :is(th, td) {
+  padding-block: 10px;
+}
+
+.year-grid .year-total :is(th, td) {
+  font-weight: 800;
+  border-top: 1px solid var(--tintora-line-strong);
+}
+
+.year-balance {
+  --row-tint: color-mix(in srgb, var(--tintora-color-ink) 7%, transparent);
+}
+
+/* Saldo previsto: green when the plan leaves money, red when it doesn't. */
+.year-balance [data-sign="1"] {
+  color: var(--status-under-ink);
+}
+
+.year-balance [data-sign="-1"] {
+  color: var(--status-over-ink);
+}
+
+/* The editable cell. */
+.year-cell,
+.year-cell__input {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.year-cell {
+  cursor: cell;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .year-cell:hover {
+    background: var(--tintora-chip-bg);
+  }
+}
+
+.year-cell:active {
+  background: var(--tintora-chip-bg);
+}
+
+.year-cell:focus {
+  @include focus-ring(0);
+}
+
+.year-cell[aria-busy] {
+  opacity: 0.6;
+}
+
+.year-cell__spinner {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 2px;
+  display: flex;
+  translate: 0 -50%;
+}
+
+.year-cell__input {
+  background: var(--tintora-surface-card);
+  @include focus-ring(0);
+}
+
+.year-cell__input[aria-invalid="true"] {
+  outline-color: var(--status-over-ink);
+}
+
+/* 63 categories: keep the rows short. */
+.year-grid :is(th, td) {
+  padding-block: 2px;
+}
+
+.year-grid tbody th[scope="row"],
+.year-grid tfoot th[scope="row"] {
+  white-space: nowrap;
+}
+
+/* The year grid shows every month: the month picker is for the phone's month view only. */
+.budget__month-select {
+  display: contents;
+}
+
+@include from-tablet {
+  .budget__month-select {
+    display: none;
+  }
+}
+
+.year-status,
+.year-legend {
+  margin: 0;
+  color: var(--tintora-text-on-card-muted);
+  font: var(--tintora-font-caption);
+}
+
+/* Folding, in the card's header: grey pills, with the grid only. */
+.year-tools__fold {
+  display: none;
+  gap: 8px;
+
+  @include from-tablet {
+    display: flex;
+  }
+
+  .tintora-button {
+    --tintora-button-fg: var(--tintora-color-ink);
+    --tintora-button-bg: var(--tintora-chip-bg);
+    --tintora-button-bg-hover: var(--tintora-chip-bg-hover);
+    --tintora-button-bg-pressed: var(--tintora-chip-bg-hover);
+  }
+}
+
+/* Over the plan is red, under it green; the sign says it too. */
+.year-grid [data-tone="over"] {
+  color: var(--status-over-ink);
+  font-weight: 700;
+}
+
+.year-grid [data-tone="under"] {
+  color: var(--status-under-ink);
+}
+
+/* Nothing to say: a zero, a month still to come, a balance of zero. */
+.year-grid [data-tone="zero"],
+.year-grid .year-balance [data-sign="0"] {
+  color: var(--tintora-text-on-card-muted);
+}
+
+/* Previsto view: a closed month's values can't change. */
+.budget__year[data-view="planned"] .year-line td[data-closed] {
+  color: var(--tintora-text-on-card-muted);
+}
+
+/* Real view: over the plan also fills the cell. An inset shadow lies over whatever the row, the current
+   month or the hover paints behind it, without replacing any of them. */
+.budget__year[data-view="real"] td:has([data-tone="over"]) {
+  box-shadow: inset 0 0 0 100vmax var(--status-over-tint);
+}
+
+/* Diferença view: a month's cell is filled by how far its gap is from its plan (--heat, set by the grid, 40% at most),
+   red where it went worse and green where it went better. Same trick as Real's: nothing the row, the current month or
+   the hover paint behind it is replaced. The text stays ink (the sign and the number say it without colour); the
+   year column has no fill, so it keeps its green or red text. */
+.year-grid td[data-heat="under"] {
+  --heat-color: var(--tintora-color-success);
+}
+
+.year-grid td[data-heat="over"] {
+  --heat-color: var(--tintora-color-destructive);
+}
+
+.year-grid td[data-heat] {
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--heat-color) min(var(--heat, 0%), 40%), transparent);
+}
+
+.year-grid td[data-heat] :is([data-tone="over"], [data-tone="under"]) {
+  color: inherit;
+}
+
+/* Where the whole cell is already heavier than "over"'s bold, keep its weight. */
+.year-grid :is(.year-total, .year-total__year) [data-tone] {
+  font-weight: inherit;
+}
+
+/* Previsto view: a closed month that went over has a red corner, as a sheet marks a comment. */
+.year-grid td[data-flag] {
+  position: relative;
+}
+
+.year-grid td[data-flag]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  border-style: solid;
+  border-width: 0 8px 8px 0;
+  border-color: transparent var(--status-over) transparent transparent;
+}
+
+/* Arriving from Análise's diagnosis (#categoria-<id>): the category's row is tinted and scrolled clear of the header. */
+.year-line {
+  scroll-margin-top: 96px;
+}
+
+.year-line[data-target] {
+  --row-tint: color-mix(in srgb, var(--tintora-color-accent) 20%, transparent);
+}
+
+/* Under a column's name: the current month's day, "closed", or the year column's months. */
+.year-sub {
+  display: block;
+  color: var(--tintora-text-on-card-muted);
+  font: var(--tintora-font-caption);
+}
+
+/* A group's or total's current month shows the tooltip from its whole value. */
+.year-grid .year-value[tabindex] {
+  display: block;
+}
+
+/* The current month's tooltip: a bar of what is spent, a dotted tick at today, and the words. */
+.year-grid .year-tip {
+  display: grid;
+  gap: 6px;
+  min-width: 11rem;
+  font: var(--tintora-font-caption);
+  text-align: center;
+}
+
+.year-grid .year-tip .tintora-tooltip__icon {
+  display: block;
+}
+
+.year-pace__track {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin-block: 3px 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.year-pace__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 3px;
+  background: var(--tintora-color-success);
+}
+
+.year-pace__now {
+  position: absolute;
+  inset-block: -3px;
+  border-inline-start: 2px dotted currentColor;
+}
+
+/* Close to the Previsto, or ahead of an even pace. */
+.year-tip--close .year-pace__fill {
+  background: var(--tintora-color-accent);
+}
+
+.year-tip--over .year-pace__fill {
+  background: var(--over);
+}
+
+/* A note: a dark corner at the bottom right (the red one at the top means "went over"). */
+.year-grid td[data-note] {
+  position: relative;
+}
+
+.year-grid td[data-note]::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  border-style: solid;
+  border-width: 0 0 8px 8px;
+  border-color: transparent transparent currentColor transparent;
+}
+
+/* The tooltip with a note: the pace bar or the Real line on top, the note under it as it was typed. */
+.year-grid .year-tip--note {
+  grid-template-columns: minmax(0, 1fr);
+  width: 16rem;
+  text-align: start;
+  white-space: normal;
+}
+
+.year-grid .year-tip.year-tip--note > span {
+  grid-area: auto;
+}
+
+.year-grid .year-tip.year-tip--note .tintora-tooltip__text {
+  margin: 0;
+  color: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Not while the cell's menu or editor is open. */
+.year-grid .year-tip.year-tip--off {
+  display: none;
+}
+
+/* T189: the PDF count is placed against the cell's left edge (see .year-docs), so the cell must hold it. */
+.year-line td {
+  position: relative;
+}

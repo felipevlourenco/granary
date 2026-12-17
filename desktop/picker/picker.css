@@ -1,0 +1,32 @@
+:root {
+  color-scheme: light dark;
+  color: light-dark(#292323, #fcf6ef);
+  background: light-dark(#fcfaf7, #292524);
+  font: 15px/1.45 system-ui, sans-serif;
+  --border: light-dark(#e4d9ce, #514641);
+  --surface: light-dark(#fffdfa, #352e2a);
+  --muted: light-dark(#63574e, #d2bbb0);
+  --action: light-dark(#a84224, #f2956d);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 540px; margin: auto; padding: 32px 28px; }
+.brand { color: var(--action); font-weight: 720; }
+h1 { margin: 2px 0 20px; font-size: 30px; letter-spacing: -.035em; }
+h2 { margin: 0 0 8px; font-size: 17px; }
+ul { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0 0 22px; }
+ul:empty { display: none; }
+li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; }
+li, #create { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
+li small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+li input { flex: 1; min-width: 0; width: auto; }
+#create { padding: 18px; display: grid; gap: 6px; }
+label { font-weight: 600; }
+input, select, button { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; background: var(--surface); color: inherit; font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .6; }
+button:hover:not(:disabled) { border-color: var(--action); }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.primary { justify-self: start; margin-top: 8px; background: var(--action); color: light-dark(white, #241813); font-weight: 700; }
+#status { color: var(--muted); min-height: 1.4em; }

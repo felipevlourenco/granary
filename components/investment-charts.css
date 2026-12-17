@@ -1,0 +1,101 @@
+.investment-charts {
+  display: grid;
+  gap: 16px;
+  color: var(--tintora-color-ink);
+}
+
+.investment-charts__sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--tintora-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.investment-charts__totals p {
+  margin: 4px 0 0;
+}
+
+.investment-charts__equivalent a {
+  color: inherit;
+}
+
+/* Four charts side by side where there is room, stacked on a phone with no sideways scroll. */
+.investment-charts__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
+}
+
+.investment-charts__grid section {
+  min-width: 0;
+}
+
+.investment-charts__grid h3 {
+  margin: 0 0 8px;
+  font: var(--tintora-font-title);
+}
+
+.investment-charts__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font: var(--tintora-font-body);
+  color: var(--tintora-text-on-card-muted);
+}
+
+.investment-charts__legend li::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  border-top: 3px solid var(--key, currentColor);
+}
+
+.investment-charts__legend .investment-charts__dashed::before {
+  border-top: 3px dashed currentColor;
+}
+
+.investment-charts__legend .investment-charts__loss::before {
+  content: "\25BC";
+  width: auto;
+  border: 0;
+  color: var(--tintora-color-destructive);
+  font-size: var(--font-caption-size);
+}
+
+.investment-charts__legend .investment-charts__gap::before {
+  height: 10px;
+  border: 0;
+  background: var(--tintora-tint-steps);
+}
+
+.investment-charts__legend--list {
+  flex-direction: column;
+}
+
+.investment-charts__legend--list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--tintora-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.investment-charts__pie {
+  display: flex;
+  justify-content: center;
+}
+
+.investment-charts__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

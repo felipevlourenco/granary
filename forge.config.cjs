@@ -1,4 +1,6 @@
 module.exports = {
+  // Next-intl uses this optional watcher only for development tooling.
+  rebuildConfig: { ignoreModules: ["@parcel/watcher"] },
   packagerConfig: {
     appBundleId: "com.felipevlourenco.granary",
     // Keep Next's runtime and PGlite's WASM/data on the real filesystem.

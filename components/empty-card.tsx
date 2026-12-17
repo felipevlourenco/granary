@@ -44,6 +44,6 @@ export function FirstRun({ next }: { next: "transactions" | "cadastros" }) {
   return next === "transactions" ? (
     <EmptyCard title={t("firstTitle")} description={t("firstText")} action={<EmptyLink href="/transactions" label={t("firstAction")} />} />
   ) : (
-    <EmptyCard title={t("categoriesTitle")} description={t("categoriesText")} />
+    <EmptyCard title={t("categoriesTitle")} description={t("categoriesText")} action={<EmptyLink href="/cadastros" label={t("categoriesAction")} />} />
   );
 }

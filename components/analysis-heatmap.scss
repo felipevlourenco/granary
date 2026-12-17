@@ -1,0 +1,150 @@
+@use "../styles/focus-ring" as *;
+@use "../styles/breakpoints" as *;
+
+// A section: its header on the page, its card below.
+.analysis-heatmap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+// A card: the surface is cream in both themes, so ink text and card-muted labels.
+.section-card.analysis-heatmap__card {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 16px;
+  color: var(--tintora-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-heatmap {
+  p {
+    margin: 0;
+  }
+
+  // Positioned, so the hidden text in the cells stays inside the scroll box.
+  &__scroll {
+    position: relative;
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: separate;
+    border-spacing: 4px;
+    table-layout: fixed;
+    font: var(--tintora-font-caption);
+
+    thead th {
+      padding: 0;
+    }
+
+    // The group stays put while the months scroll. Opaque, so values don't show through it.
+    th:first-child {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      width: 132px;
+      background: var(--tintora-surface-card);
+      text-align: start;
+    }
+
+    tbody th {
+      padding: 0 6px 0 10px;
+      border-inline-start: 4px solid var(--group, transparent);
+      border-radius: var(--tintora-radius-4);
+      font: var(--tintora-font-label);
+      overflow-wrap: anywhere;
+    }
+
+    [data-total] th {
+      border-top: 1px solid var(--tintora-chart-axis);
+      border-radius: 0;
+      font-weight: var(--tintora-font-weight-bold);
+    }
+  }
+
+  &__month {
+    width: 100%;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--tintora-radius-pill);
+    background: none;
+    color: var(--tintora-text-on-card-muted);
+    font: var(--tintora-font-label);
+    cursor: pointer;
+
+    @include below-tablet {
+      height: 40px;
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--tintora-color-ink);
+      color: var(--tintora-surface-card);
+    }
+
+    &:focus-visible {
+      @include focus-ring();
+    }
+  }
+
+  &__cell {
+    height: 40px;
+    padding: 0;
+    border-radius: var(--tintora-radius-8);
+    background: var(--tintora-chart-grid);
+    font-weight: var(--tintora-font-weight-bold);
+    text-align: center;
+
+    &[data-heat="under"] {
+      background: color-mix(in srgb, var(--tintora-color-success) var(--heatmap-strength), var(--tintora-surface-card));
+    }
+
+    &[data-heat="over"],
+    &[data-heat="strong"] {
+      background: color-mix(in srgb, var(--status-over) var(--heatmap-strength), var(--tintora-surface-card));
+    }
+
+    &[data-heat="strong"] {
+      color: var(--status-over-on-solid);
+    }
+
+    &[data-heat="open"] {
+      border: 1.5px dashed var(--tintora-chart-axis);
+      background: none;
+      color: var(--tintora-chart-axis);
+    }
+  }
+
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px 24px;
+    padding-top: 14px;
+    border-top: 1px solid var(--tintora-chart-grid);
+  }
+
+  &__scale,
+  &__note {
+    color: var(--tintora-text-on-card-muted);
+    font: var(--tintora-font-caption);
+  }
+
+  &__scale {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+
+    span {
+      width: 120px;
+      height: 10px;
+      border-radius: var(--tintora-radius-pill);
+      background: linear-gradient(90deg, var(--tintora-color-success), var(--tintora-chart-grid) 50%, var(--status-over));
+    }
+  }
+}

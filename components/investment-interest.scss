@@ -1,0 +1,33 @@
+@use "../styles/focus-ring" as *;
+
+/* A cell is a link to Evolução: it looks like the figure, and is as tall as a touch target. */
+.investment-interest__cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 88px;
+  min-height: 40px;
+  border-radius: var(--r-control);
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .investment-interest__cell:hover {
+    background: var(--tintora-chip-bg);
+  }
+}
+
+.investment-interest__cell:focus-visible {
+  @include focus-ring(0);
+}
+
+.investment-interest__year {
+  font-weight: var(--tintora-font-weight-semibold);
+}
+
+.investment-interest__rate {
+  display: block;
+  color: var(--tintora-text-on-card-muted);
+  font-size: var(--font-caption-size);
+}

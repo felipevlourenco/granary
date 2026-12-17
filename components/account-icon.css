@@ -1,0 +1,13 @@
+.account-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.account-icon--glyph {
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, currentColor 10%, transparent); /* the cards are cream in both themes: a tint of the text colour */
+  color: inherit;
+}

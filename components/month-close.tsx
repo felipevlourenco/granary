@@ -62,8 +62,8 @@ export function MonthClose({ year, month, closed, checklist }: {
               )}
             </li>
             <li><Link href={`/transactions?${query}`} onClick={() => setOpen(false)}>{t("archived", { count: checklist.archived })}</Link></li>
-            <li>{t("investments", { count: checklist.investments })}</li>
-            <li>{t("unbudgeted", { count: checklist.unbudgeted })}</li>
+            <li><Link href={`/investimentos?tab=evolucao&year=${year}`} onClick={() => setOpen(false)}>{t("investments", { count: checklist.investments })}</Link></li>
+            <li><Link href={`/budget?${query}`} onClick={() => setOpen(false)}>{t("unbudgeted", { count: checklist.unbudgeted })}</Link></li>
           </ul>
           {error && <Alert status="error">{error}</Alert>}
         </Modal>

@@ -1,0 +1,145 @@
+@use "../styles/breakpoints" as *;
+
+/* A column card, like Orçamento's: the title and the tabs on top, the list below. */
+.section-card.cadastros {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+/* A phone: the four tabs do not fit 390 px, so the row scrolls, each label on one line, with a fade
+   at the right edge (and room after the last tab so it clears the fade). */
+@include below-tablet {
+  .cadastros__tabs .tintora-tabs {
+    gap: 16px;
+    overflow-x: auto;
+    padding-inline-end: 24px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
+  }
+
+  .cadastros__tabs .tintora-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cadastros__tabs .tintora-tab {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+.cadastros__subtitle {
+  margin: 4px 0 0;
+  font: var(--tintora-font-heading);
+  color: var(--tintora-color-ink);
+}
+
+.cadastros-accounts {
+  display: grid;
+  gap: 12px;
+}
+
+/* The card is cream in both themes; the modals open inside this wrapper and keep Tintora's own look, so the ink is set on the page's parts, not here. */
+.cadastros-accounts__list,
+.cadastros-accounts__empty,
+.cadastros-accounts__note {
+  color: var(--tintora-color-ink);
+}
+
+.cadastros-accounts__bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cadastros-accounts__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--tintora-line);
+  border-radius: 14px;
+}
+
+.cadastros-accounts__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 40px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  border-top: 1px solid var(--tintora-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.cadastros-accounts__row:first-child {
+  border-top: 0;
+}
+
+.cadastros-accounts__row[data-dragging] {
+  opacity: 0.45;
+}
+
+.cadastros-accounts__row[data-archived] {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+
+.cadastros-accounts__name {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.cadastros-accounts__name small {
+  display: block;
+  font-weight: 400;
+  font-size: var(--font-small);
+  color: var(--tintora-text-on-card-muted);
+}
+
+.cadastros-accounts__grip {
+  cursor: grab;
+  color: var(--tintora-text-on-card-muted);
+  user-select: none;
+}
+
+.cadastros-accounts__launches {
+  color: var(--tintora-text-on-card-muted);
+  font-size: var(--font-small);
+  white-space: nowrap;
+}
+
+.cadastros-accounts__balance {
+  min-width: 7.5rem;
+  text-align: end;
+  font-weight: 700;
+}
+
+.cadastros-accounts__note,
+.cadastros-accounts__empty {
+  margin: 0;
+  color: var(--tintora-text-on-card-muted);
+  font-size: var(--font-small);
+}
+
+/* A phone: the grip is for a mouse (the menu moves rows), and the launches count gives way. */
+@include below-tablet {
+  .cadastros-accounts__row,
+  .cadastros-accounts__row[data-archived] {
+    grid-template-columns: minmax(0, 1fr) auto 40px;
+  }
+
+  .cadastros-accounts__row[data-archived] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cadastros-accounts__launches,
+  .cadastros-accounts__grip {
+    display: none;
+  }
+
+  /* The name gets the room, or "Conta Corrente" breaks over two lines. */
+  .cadastros-accounts__balance {
+    min-width: 0;
+  }
+}

@@ -225,6 +225,20 @@
       "when": 1797434300000,
       "tag": "0031_notification_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797514747125,
+      "tag": "0032_local_profile_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797515321613,
+      "tag": "0033_remove_web_auth",
+      "breakpoints": true
     }
   ]
 }

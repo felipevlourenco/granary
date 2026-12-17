@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Suspense } from "react";
 import { IntlProvider } from "@/components/intl-provider";
-import { TimeZone } from "@/components/time-zone";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import "./globals.scss";
 
@@ -32,7 +31,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // `lang` on the page content, which is what a screen reader reads, so the gap is the document's, not the content's.
     <html lang={DEFAULT_LOCALE} className={jakarta.variable}>
       <body>
-        <TimeZone />
         <Suspense>
           <IntlProvider>{children}</IntlProvider>
         </Suspense>

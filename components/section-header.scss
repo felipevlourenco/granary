@@ -1,0 +1,18 @@
+// Outside any card, so it takes the page's text colours (they follow the theme).
+.section-header {
+  display: grid;
+  gap: 4px;
+
+  &__title {
+    margin: 0;
+    color: var(--tintora-text);
+    font: var(--tintora-font-title);
+    letter-spacing: var(--tintora-tracking-tight);
+  }
+
+  &__description {
+    margin: 0;
+    color: var(--tintora-text-muted);
+    font: var(--tintora-font-body);
+  }
+}
