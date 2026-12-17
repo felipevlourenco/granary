@@ -1,0 +1,223 @@
+@use "../styles/focus-ring" as *;
+
+.section-card.dashboard-annual {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 16px;
+  color: var(--tintora-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-annual__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.dashboard-annual__caption {
+  margin: 4px 0 0;
+  color: var(--tintora-text-on-card-muted);
+  font: var(--tintora-font-body);
+}
+
+.dashboard-annual__toggle {
+  max-width: 100%;
+}
+
+.dashboard-annual__toggle > button {
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+}
+
+.dashboard-annual__panel {
+  container-type: inline-size;
+}
+
+.dashboard-annual__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--tintora-text-on-card-muted);
+  font: var(--tintora-font-caption);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  [data-swatch]::before {
+    width: 12px;
+    height: 12px;
+    border-radius: var(--tintora-radius-4);
+    background: var(--series-color);
+    content: "";
+  }
+
+  [data-swatch="average"]::before {
+    width: 16px;
+    height: 0;
+    border-radius: 0;
+    border-top: 2px dashed var(--tintora-chart-axis);
+  }
+}
+
+// The colour of each series, on its bars and its swatch.
+.dashboard-annual [data-series="positive"],
+.dashboard-annual [data-swatch="positive"] {
+  --series-color: var(--tintora-color-sleep);
+}
+
+.dashboard-annual [data-series="income"],
+.dashboard-annual [data-swatch="income"] {
+  --series-color: var(--status-under-ink);
+}
+
+.dashboard-annual :is([data-series="negative"], [data-series="expense"], [data-swatch="negative"], [data-swatch="expense"]) {
+  --series-color: var(--status-over-ink);
+}
+
+// The month still running: hatched, in the bar's own colour.
+.dashboard-annual__bar[data-current],
+.dashboard-annual__legend [data-swatch="current"]::before {
+  border: 1.5px solid var(--series-color, var(--tintora-color-sleep));
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--series-color, var(--tintora-color-sleep)) 35%, transparent) 0 3px, transparent 3px 6px);
+}
+
+.dashboard-annual__scroll-hint {
+  display: none;
+  margin: 8px 0;
+  color: var(--tintora-text-on-card-muted);
+  font: var(--tintora-font-body);
+}
+
+@container (width < 59rem) {
+  .dashboard-annual__scroll-hint {
+    display: block;
+  }
+}
+
+.dashboard-annual__scroll {
+  overflow-x: auto;
+  margin-bottom: 12px;
+  padding-block: 22px 8px; // room for the label over the tallest bar
+}
+
+.dashboard-annual__plot {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(4.5rem, 1fr);
+
+  &[data-axis] {
+    grid-template-columns: max-content;
+  }
+}
+
+.dashboard-annual__axis {
+  position: relative;
+  display: grid;
+  justify-items: end;
+  align-self: start;
+  height: 11rem;
+  padding-inline-end: 8px;
+  color: var(--tintora-text-on-card-muted);
+  font: var(--tintora-font-caption);
+  white-space: nowrap;
+
+  span {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: end;
+    translate: 0 50%;
+  }
+}
+
+.dashboard-annual__month {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  font: var(--tintora-font-caption);
+
+  &[data-current] .dashboard-annual__month-name {
+    font-weight: var(--tintora-font-weight-bold);
+  }
+}
+
+.dashboard-annual__columns {
+  position: relative;
+  height: 11rem;
+  margin-block-end: 24px; // room for the label under a hanging bar
+
+  // The zero line, and the average across the months.
+  &::before,
+  &[data-average]::after {
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--zero);
+    border-top: 1px solid var(--tintora-chart-axis);
+    content: "";
+  }
+
+  &[data-average]::after {
+    bottom: var(--average);
+    border-top: 1.5px dashed var(--tintora-chart-axis);
+  }
+}
+
+.dashboard-annual__bar {
+  position: absolute;
+  box-sizing: border-box;
+  left: 20%;
+  width: 60%;
+  border-radius: var(--tintora-radius-4);
+  background: var(--series-color);
+
+  &:is([data-series="income"], [data-series="expense"]) {
+    width: 30%;
+  }
+
+  &[data-series="expense"] {
+    left: 52%;
+  }
+
+  &[data-zero] {
+    height: 2px;
+  }
+}
+
+.dashboard-annual__value {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  padding-block: 3px;
+  white-space: nowrap;
+}
+
+.dashboard-annual__missing {
+  color: var(--tintora-text-on-card-muted);
+}
+
+.dashboard-annual__details > summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.dashboard-annual__details[open] > summary {
+  margin-bottom: 8px;
+}
+
+.dashboard-annual__scroll:focus-visible,
+.dashboard-annual__details > summary:focus-visible {
+  @include focus-ring(3px);
+}

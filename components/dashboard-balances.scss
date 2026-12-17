@@ -1,0 +1,116 @@
+@use "../styles/breakpoints" as *;
+@use "../styles/focus-ring" as *;
+
+// A card: the surface is cream in both themes, so ink text and card-muted labels.
+.section-card.balances {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  color: var(--tintora-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.balances {
+  p,
+  ul,
+  h3 {
+    margin: 0;
+  }
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__available {
+    font: var(--tintora-font-stat-value);
+  }
+
+  &__caption {
+    display: block;
+    color: var(--tintora-text-on-card-muted);
+    font: var(--tintora-font-body);
+  }
+
+  &__list {
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      min-height: 44px;
+      padding: 4px 0;
+      border-top: 1px solid var(--tintora-chart-grid);
+      font: var(--tintora-font-body);
+    }
+  }
+
+  &__account,
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    min-width: 40px;
+    color: inherit;
+
+    @include from-tablet {
+      min-height: 28px;
+    }
+
+    &:focus-visible {
+      @include focus-ring();
+    }
+  }
+
+  &__account {
+    text-decoration: none;
+  }
+
+  &__link {
+    color: var(--accent-ink);
+    font: var(--tintora-font-label);
+  }
+
+  &__value {
+    font-weight: var(--tintora-font-weight-bold);
+    white-space: nowrap;
+  }
+
+  [data-negative] {
+    color: var(--status-over-ink);
+  }
+
+  &__investments {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--tintora-radius-card);
+    background: var(--tintora-chip-bg);
+
+    h3 {
+      font: var(--tintora-font-label);
+    }
+  }
+
+  &__end {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: end;
+  }
+
+  &__total {
+    font: var(--tintora-font-title);
+    letter-spacing: var(--tintora-tracking-tight);
+  }
+}

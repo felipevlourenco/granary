@@ -1,0 +1,47 @@
+/* Cards of one width: the name and its amount on a line, Painel's extra lines under them. */
+.balance-dial .tintora-speed-dial__card {
+  width: 240px;
+}
+
+.balance-dial .tintora-speed-dial__text {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 12px;
+  max-width: none;
+}
+
+.balance-dial .tintora-speed-dial__label,
+.balance-dial__note {
+  font: var(--tintora-font-caption);
+  color: var(--tintora-text-on-card-muted);
+}
+
+/* In the text's line, so the name keeps the amount's baseline. */
+.balance-dial .bank-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+.balance-dial .tintora-speed-dial__description {
+  display: contents;
+}
+
+.balance-dial__amount {
+  font: var(--tintora-font-label);
+  color: var(--tintora-color-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.balance-dial__note {
+  grid-column: 1 / -1;
+}
+
+/* Room under the page, so the button never covers the last total (and the undo bar, while it shows, not the last row). */
+.page:has(.balance-dial:not(.budget-dial .balance-dial)) {
+  padding-bottom: calc(96px + var(--undo-room, 0px));
+}

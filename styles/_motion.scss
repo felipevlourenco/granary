@@ -1,0 +1,18 @@
+@mixin press-feedback {
+  transition: scale var(--dur-press) var(--ease-out), opacity var(--dur-fade) var(--ease-out);
+
+  &:active:where(:not(:disabled, [aria-disabled="true"])) {
+    scale: var(--press-scale);
+    opacity: var(--press-opacity);
+  }
+}
+
+// A block that arrives after the page (a streamed section): it fades in instead of popping. Opacity only, so the
+// layout is already final and nothing moves; a fade is kept under reduced motion.
+@mixin fade-in {
+  transition: opacity var(--dur-fade) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}

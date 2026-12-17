@@ -1,0 +1,30 @@
+// The two widths the layout changes at, written once. A rule says what it means (`from-tablet`),
+// never a pixel number: a `@media` with a bare width is a bug. Mobile first: the base style is the
+// smallest screen's, and each mixin adds from its width up.
+//
+//   @use "../styles/breakpoints" as *;
+//   .thing { padding: 8px; @include from-tablet { padding: 16px; } }
+$mobile: 390px;
+$tablet: 768px;
+
+// A phone: 390px and up.
+@mixin from-mobile {
+  @media (min-width: $mobile) {
+    @content;
+  }
+}
+
+// A tablet and wider (what the header, the year grid and the keyboard hints treat as a desktop).
+@mixin from-tablet {
+  @media (min-width: $tablet) {
+    @content;
+  }
+}
+
+// Narrower than a tablet: for a rule that overrides a value this app does not set (Tintora's own
+// heights, say), where mobile first has no base to put back. 0.02px keeps it clear of from-tablet.
+@mixin below-tablet {
+  @media (max-width: #{$tablet - 0.02px}) {
+    @content;
+  }
+}

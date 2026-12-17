@@ -1,0 +1,26 @@
+@use "../styles/focus-ring" as *;
+
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  padding: 12px 16px;
+  border-radius: var(--tintora-radius-card);
+  background: var(--tintora-surface-card);
+  color: var(--tintora-color-ink);
+  font: var(--tintora-font-button);
+}
+
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link:focus {
+  @include focus-ring();
+}

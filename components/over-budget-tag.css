@@ -1,0 +1,4 @@
+.over-budget-tag {
+  background-color: var(--status-over);
+  color: var(--status-over-on-solid);
+}

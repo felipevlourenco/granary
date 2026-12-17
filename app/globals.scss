@@ -1,0 +1,304 @@
+@use "../styles/breakpoints" as *;
+@use "../styles/motion";
+@use "../styles/on-card";
+
+/* Shared by every page: base, the cream section cards, Tintora overrides.
+   Each component's own rules sit in a .css or .scss file next to it.
+
+   Colors, type, radii and shadows come from Tintora's --tintora-* variables.
+   The only override: point its font family at the next/font variable.
+   html:root outranks Tintora's own :root rule whatever the load order. */
+html:root {
+  --tintora-font-family: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* The title of an Análise section: Tintora has no token between its heading and its body. */
+  /* The curve of the UI's own motion (a press, an entrance): fast at the start, so it answers at once. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* The side drawer's: a long, soft stop, as on iOS sheets. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 160ms;
+  --dur-fade: 180ms;
+  --press-scale: 0.97;
+  --press-opacity: 1;
+  /* Three radii for the app's own pieces: a control inside a cell, a surface that floats (menu, editor, bill), a pill. */
+  --r-control: var(--tintora-radius-8);
+  --r-surface: var(--tintora-radius-12);
+  --r-pill: var(--tintora-radius-pill);
+  /* Small link text on a card: Tintora's accents fall under 4.5:1 on the cream surface. */
+  --accent-ink: color-mix(in srgb, var(--tintora-color-accent-deep) 80%, var(--tintora-color-ink));
+  /* Budget signs share hues across text, charts, and tinted surfaces. */
+  --status-over: var(--tintora-color-destructive);
+  --status-over-ink: #8c1d17;
+  --status-over-tint: color-mix(in srgb, var(--status-over) 14%, transparent);
+  --status-over-border: color-mix(in srgb, var(--status-over) 40%, transparent);
+  --status-over-on-solid: var(--tintora-color-on-destructive);
+  --status-under: var(--tintora-color-steps);
+  --status-under-ink: #17602c;
+  --status-under-tint: color-mix(in srgb, var(--status-under) 14%, transparent);
+  --status-under-border: color-mix(in srgb, var(--status-under) 40%, transparent);
+  --status-warn: #a86a0a;
+  --status-warn-ink: #7a4b00;
+  --status-warn-tint: color-mix(in srgb, var(--status-warn) 14%, transparent);
+  --status-warn-border: color-mix(in srgb, var(--status-warn) 32%, transparent);
+  --status-info-ink: #243c97;
+  --status-info-tint: color-mix(in srgb, var(--tintora-color-sleep) 10%, transparent);
+  --status-plan-ink: #54307f;
+  --status-plan-tint: color-mix(in srgb, var(--status-plan-ink) 10%, transparent);
+  --over: var(--status-over);
+  --font-caption-size: 0.75rem;
+  --font-small: 0.8125rem;
+  --font-reading: 1rem;
+  --font-lead: 1.25rem;
+  /* The 12 px floor also applies to Tintora's caption. */
+  --tintora-font-caption: 400 var(--font-caption-size)/var(--tintora-line-height-tight) var(--tintora-font-family);
+  --font-subheading: 700 1.0625rem/1.3 var(--tintora-font-family);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root {
+    --dur-press: 0ms;
+    --press-scale: none;
+    --press-opacity: 0.86;
+  }
+}
+
+/* Tintora's modal and drawer move on the library's plain `ease`; the UI's own curves make them answer at once.
+   Same properties and times, plus the discrete ones the exit needs (overlay, display). `html` outranks its stylesheet. */
+html .tintora-modal,
+html .tintora-modal::backdrop {
+  transition: opacity var(--tintora-duration-base) var(--ease-out), scale var(--tintora-duration-base) var(--ease-out), overlay var(--tintora-duration-base) allow-discrete, display var(--tintora-duration-base) allow-discrete;
+}
+
+html .tintora-drawer,
+html .tintora-drawer::backdrop {
+  transition: transform 300ms var(--ease-drawer), opacity 300ms var(--ease-out), overlay 300ms allow-discrete, display 300ms allow-discrete;
+}
+
+/* Reduced motion keeps the fade and drops the movement. */
+@media (prefers-reduced-motion: reduce) {
+  html .tintora-modal {
+    transition: opacity var(--tintora-duration-base) var(--ease-out), overlay var(--tintora-duration-base) allow-discrete, display var(--tintora-duration-base) allow-discrete;
+  }
+
+  html .tintora-drawer {
+    transition: opacity 300ms var(--ease-out), overlay 300ms allow-discrete, display 300ms allow-discrete;
+  }
+}
+
+.press-feedback {
+  @include motion.press-feedback;
+}
+
+/* The difference heat map: a cell sets --heat, a percentage. Capped here, so ink text always keeps 4.5:1 over the fill. */
+.heat-under {
+  background: color-mix(in srgb, var(--tintora-color-success) min(var(--heat, 0%), 40%), transparent);
+}
+
+.heat-over {
+  background: color-mix(in srgb, var(--tintora-color-destructive) min(var(--heat, 0%), 40%), transparent);
+}
+
+/* Money by its sign, on a cream card (fixed ink, not the theme's text). Write the sign too: colour is never the only cue. */
+.money-income {
+  color: var(--tintora-color-steps);
+}
+
+.money-expense {
+  color: var(--tintora-color-ink);
+}
+
+.money-negative {
+  color: var(--tintora-color-destructive);
+}
+
+.money-muted {
+  color: var(--tintora-text-on-card-muted);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--tintora-bg);
+}
+
+/* The glow stays put while the page scrolls. A fixed layer does it: `background-attachment: fixed` is ignored by iOS Safari
+   and repaints the whole page on scroll elsewhere. Behind the content (z-index -1), above the root's own background. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--tintora-bg-glow), var(--tintora-bg);
+}
+
+body {
+  margin: 0;
+  color: var(--tintora-text);
+  font-family: var(--tintora-font-family);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px clamp(16px, 4vw, 32px) 48px;
+}
+
+// Painel and Análise: the page's blocks, one under the other.
+.page__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A table's scroll box holds its own absolute children (.visually-hidden text): otherwise they
+   escape it and stretch the page far past the card. */
+.tintora-table-scroll {
+  position: relative;
+}
+
+/* A card's top row: the title and its selectors (.page-title) on the left, the actions (.section-card__end) on the right. */
+.section-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px; /* the titles of cards with and without controls sit on one line: Tintora's tallest control */
+}
+
+/* Tintora 1.21's small and medium tags are 10 and 11 px; nothing here goes under 12 px. */
+.tintora-tag.tintora-tag--small,
+.tintora-tag.tintora-tag--medium {
+  --tintora-tag-font-size: 0.75rem;
+}
+
+/* The title and the selectors beside it, on every page's card. */
+.page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.section-card__end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-card__title {
+  margin: 0;
+  font: var(--tintora-font-title);
+}
+
+.section-card .tintora-table {
+  color: inherit;
+}
+
+.section-card .tintora-table thead th {
+  color: var(--tintora-text-on-card-muted);
+}
+
+.section-card .sub-row > th {
+  padding-inline-start: calc(var(--tintora-table-cell-x) + 16px);
+  font-weight: inherit;
+  color: var(--tintora-text-on-card-muted);
+}
+
+/* Long subgroup names wrap instead of pushing Valor off a phone screen. */
+.section-card .tintora-table tbody th {
+  white-space: normal;
+}
+
+/* Skeletons take the card shape (20px), not Tintora's default pill. */
+.tintora-skeleton.skeleton-block {
+  border-radius: var(--tintora-radius-card);
+}
+
+/* File paths in error messages have no spaces to break at. */
+.tintora-alert {
+  overflow-wrap: anywhere;
+}
+
+/* Two classes: Tintora's own button rules may load after this file. */
+.tintora-button.button--destructive {
+  --tintora-button-fg: var(--tintora-color-on-destructive);
+  --tintora-button-bg: var(--tintora-color-destructive);
+  /* Darker on hover and press, in the same steps as Tintora's orange. */
+  --tintora-button-bg-hover: color-mix(in srgb, var(--tintora-color-destructive) 94%, black);
+  --tintora-button-bg-pressed: color-mix(in srgb, var(--tintora-color-destructive) 86%, black);
+  --tintora-button-shadow: none;
+}
+
+/* Tintora's select draws its value at 11.5 px; it has a variable for it. */
+html .tintora-select {
+  --tintora-select-font-size: 0.75rem;
+}
+
+/* A phone: what is tapped is at least 40 px tall, the buttons, selects and tabs 44 (T82).
+   Tintora's small sizes (25 to 32 px) grow here, not on a desktop. Icon-only buttons
+   carry an aria-label: they get 44 px of width too. */
+@include below-tablet {
+  .tintora-button,
+  .tintora-select__trigger,
+  .tintora-tab {
+    min-height: 44px;
+  }
+
+  .tintora-button[aria-label] {
+    min-width: 44px;
+  }
+
+  .tintora-chip {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+
+/* Tintora's DateInput calendar, opened from a table row (the transaction date editor and entry row): it is part of that row's DOM, so
+   the card's light variables reach it while its own surface follows the OS theme (dark ink on a dark surface), and the outer table's
+   cell rules reach its own table. Keep it on the cards' light surface, like the other popovers. The padding and hover resets go once
+   Tintora scopes its Table styles to a table's own cells (fix/table-nested-leak). */
+.tintora-popover.tintora-date-input__popover {
+  --tintora-surface-popover: var(--tintora-color-white);
+  --tintora-border-popover: var(--tintora-menu-border);
+  --tintora-text: var(--tintora-color-ink);
+  --tintora-text-muted: var(--tintora-text-on-card-muted);
+  color: var(--tintora-color-ink);
+}
+
+.tintora-modal.tintora-date-input__modal {
+  --tintora-surface-modal: var(--tintora-color-white);
+  --tintora-border-modal: var(--tintora-menu-border);
+  --tintora-text: var(--tintora-color-ink);
+  --tintora-text-muted: var(--tintora-text-on-card-muted);
+  --tintora-line: var(--tintora-menu-border);
+  color: var(--tintora-color-ink);
+}
+
+.tintora-table .tintora-date-calendar__grid :is(th, td) {
+  padding: 0;
+  border-top: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tintora-table .tintora-date-calendar__grid tbody tr:hover > * {
+    background: none;
+  }
+}

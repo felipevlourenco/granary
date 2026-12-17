@@ -1,0 +1,80 @@
+@use "../styles/breakpoints" as *;
+
+/* The new transaction dialog (Lancamentos-Form): amount, description, then two columns. Also opened to pay a card bill and a planned invoice. */
+.transaction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* One column on a phone, two from a tablet. */
+.transaction-form__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 14px;
+
+  @include from-tablet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.transaction-form__documents {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.transaction-form__documents legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.transaction-form__documents p {
+  margin: 0;
+  color: var(--tintora-text-muted);
+}
+
+/* iOS zooms into a field smaller than 16px on focus. */
+@include below-tablet {
+  .transaction-form .tintora-textfield__input {
+    font-size: max(16px, var(--font-reading));
+  }
+}
+
+/* The amount, large and right aligned: the first thing the eye lands on. After the rule above, so it wins on a phone too. */
+.transaction-form .transaction-form__amount {
+  --tintora-textfield-height: 56px;
+}
+
+.transaction-form .transaction-form__amount .tintora-textfield__input {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: right;
+}
+
+/* Despesa, Receita or Transferência: one track, the type picked is ink (as the page's segmented chips). */
+.transaction-form__type {
+  display: flex;
+  gap: 0;
+  padding: 3px;
+  border-radius: var(--tintora-radius-pill);
+  background: var(--tintora-chip-bg);
+
+  .tintora-chip {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    height: 36px;
+    padding-inline: 8px;
+    border-radius: var(--tintora-radius-pill);
+    background-color: transparent;
+  }
+
+  .tintora-chip[aria-pressed="true"] {
+    background: var(--tintora-color-ink);
+    color: var(--tintora-surface-card);
+  }
+}

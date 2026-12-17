@@ -1,0 +1,44 @@
+// Sits in cards, so the ink is the surrounding text colour (it follows the theme).
+.budget-bar {
+  position: relative;
+  width: 100%;
+  height: var(--height);
+
+  &--hero { --height: 22px; }
+  &--group { --height: 10px; }
+  &--row { --height: 12px; }
+  &--sub { --height: 6px; }
+
+  &__track {
+    display: flex;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--tintora-radius-pill);
+    background: var(--tintora-chart-grid);
+  }
+
+  &__fill {
+    background: currentcolor;
+  }
+
+  &__over {
+    background: var(--status-over);
+  }
+
+  &--income &__over {
+    background: var(--status-under);
+  }
+
+  &__tick {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    margin-left: -1px;
+    background: currentcolor;
+
+    &--today {
+      background: var(--tintora-color-accent-deep);
+    }
+  }
+}

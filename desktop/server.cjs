@@ -1,0 +1,89 @@
+const { createServer } = require("node:http");
+const { join } = require("node:path");
+const next = require("next");
+const { config } = require("../.next/required-server-files.json");
+const { openDemoProfile } = require("../.desktop/db-runtime.cjs");
+const { prepareRequest, requestStatus } = require("./request-guard.cjs");
+
+const parent = process.parentPort;
+const hostname = "127.0.0.1";
+const policy = [
+  "default-src 'none'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:", "font-src 'self'", "connect-src 'self'",
+  "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+].join("; ");
+
+let profile;
+let nextServer;
+let handle;
+let origin;
+let capability;
+let stopping = false;
+
+const listener = createServer({
+  headersTimeout: 10_000,
+  requestTimeout: 15_000,
+  keepAliveTimeout: 5_000,
+  maxHeaderSize: 64 * 1024,
+}, (request, response) => {
+  const status = requestStatus(request, capability, origin);
+  if (status !== 200 || stopping || !handle) {
+    response.writeHead(status === 200 ? 503 : status, { "Cache-Control": "no-store", Connection: "close" });
+    response.end();
+    return;
+  }
+  prepareRequest(request);
+  response.setHeader("Content-Security-Policy", policy);
+  response.setHeader("Referrer-Policy", "no-referrer");
+  response.setHeader("X-Content-Type-Options", "nosniff");
+  response.setHeader("Cache-Control", "private, no-store");
+  void handle(request, response).catch(() => {
+    if (response.headersSent) response.destroy();
+    else response.writeHead(500).end();
+  });
+});
+listener.on("upgrade", (_request, socket) => socket.destroy());
+
+async function start({ dataDir, capability: key }) {
+  capability = key;
+  const root = join(__dirname, "..");
+  profile = await openDemoProfile(dataDir, join(root, "drizzle"));
+  await new Promise((resolve, reject) => {
+    listener.once("error", reject);
+    listener.listen(0, hostname, () => {
+      listener.off("error", reject);
+      const { port } = listener.address();
+      origin = `http://${hostname}:${port}`;
+      resolve();
+    });
+  });
+  nextServer = next({ dev: false, dir: root, conf: config, hostname, port: listener.address().port, httpServer: listener });
+  await nextServer.prepare();
+  handle = nextServer.getRequestHandler();
+  parent.postMessage({ type: "ready", origin });
+}
+
+async function stop() {
+  stopping = true;
+  if (listener.listening) await new Promise((resolve) => listener.close(resolve));
+  await nextServer?.close();
+  await profile?.close();
+}
+
+let starting;
+parent.on("message", ({ data }) => {
+  if (data.type === "start" && !starting) {
+    starting = start(data);
+    starting.catch((error) => {
+      // Log the runtime error class only. SQL and request failures may contain ledger data.
+      console.error("Granary server could not start:", error.name);
+      parent.postMessage({ type: "failed" });
+    });
+  }
+  if (data.type === "stop") {
+    stopping = true;
+    Promise.resolve(starting).catch(() => {}).then(stop).then(
+      () => process.exit(0), () => process.exit(1),
+    );
+  }
+});

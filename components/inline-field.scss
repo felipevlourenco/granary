@@ -1,0 +1,108 @@
+@use "../styles/focus-ring" as *;
+@use "../styles/breakpoints" as *;
+@use "../styles/quiet-pressable" as *;
+@use "../styles/touch-edit" as *;
+
+/* The value looks like plain table text until hovered or focused. */
+.inline-field {
+  display: block;
+  width: calc(100% + 12px); /* the cell plus the bleed of the negative margins */
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: text;
+  @include quiet-pressable($offset: 0, $animate: false);
+}
+
+.inline-field[data-grid]:focus {  /* the selected cell, also after a click */
+  @include focus-ring(0);
+}
+
+/* The cell already says what the field is: the label stays for assistive tech only. */
+.inline-field__editor .tintora-textfield__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Editing, the hidden value keeps the cell's size and the editor floats over it,
+   so the columns and the row don't move. */
+.inline-field__cell {
+  position: relative;
+  display: block;
+}
+
+.inline-field__cell[data-editing] > .inline-field {
+  visibility: hidden;
+}
+
+.inline-field__editor {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(50% - 20px); /* centered on the value: a medium field is 40px tall */
+  inset-inline-start: -6px;
+  width: max(100% + 12px, 11rem); /* narrow columns (Meio) still get room to type */
+  border-radius: var(--r-surface);
+  background: var(--tintora-surface-card); /* an error message reads over the next row */
+  white-space: normal;
+  text-align: start;
+}
+
+/* End-aligned cells (Valor) grow to the left, into the row. */
+[data-align="end"] .inline-field__editor {
+  inset-inline: auto -6px;
+}
+
+.inline-field__editor :is(.tintora-textfield, .tintora-textfield__input, .tintora-date-input__input) {
+  width: 100%;
+}
+
+/* Saving: the new value shows faded, a spinner beside it. The spinner sits outside
+   the flow (after the text, or before it in end-aligned cells), so no column moves. */
+.inline-field__value {
+  position: relative;
+  display: inline-block;
+}
+
+.inline-field__text {
+  @include touch-edit;
+}
+
+.inline-field[aria-busy] .inline-field__text {
+  opacity: 0.5;
+}
+
+.inline-field__spinner {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(100% + 6px);
+  display: flex;
+  translate: 0 -50%;
+  color: var(--tintora-text-on-card-muted);
+}
+
+[data-align="end"] .inline-field__spinner {
+  inset-inline: auto calc(100% + 6px);
+}
+
+/* A phone: the value is a 40 px target, as tall as the row's line (T82). */
+@include below-tablet {
+  .inline-field {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    min-width: 44px;
+  }
+
+  [data-align="end"] .inline-field {
+    justify-content: flex-end;
+  }
+}

@@ -1,0 +1,16 @@
+.month-close__checklist {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding-inline-start: 1.15rem;
+}
+
+.month-close__checklist ul {
+  margin-block-start: 0.3rem;
+  padding-inline-start: 1rem;
+}
+
+.month-close__checklist a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}

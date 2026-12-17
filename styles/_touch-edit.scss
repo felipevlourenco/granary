@@ -1,0 +1,6 @@
+@mixin touch-edit {
+  @media (pointer: coarse) {
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+  }
+}

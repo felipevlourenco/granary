@@ -1,0 +1,48 @@
+/* TX-V08, the entry box: a dashed box above the list, each field under its label, one helper line below it. Wide screens only (the table's
+   JS leaves it out under 900px). */
+.entry-row__box {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1.5fr) minmax(0, 1.2fr) 8rem 9rem 40px;
+  align-items: start;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px dashed var(--tintora-line-strong);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--tintora-color-ink) 3%, transparent);
+}
+
+.entry-row__box :is(.tintora-textfield, .tintora-textfield__input) {
+  width: 100%;
+}
+
+/* Valor and Chegou are numbers: right-aligned and bold, like the amounts in the list. */
+.entry-row__box input[inputmode="decimal"] {
+  text-align: end;
+  font-weight: 700;
+}
+
+/* Parcelas and Chegou wrap to a second line, under Meio and Valor. Placed by hand so Tab still reaches them before the + button. */
+.entry-row__extra {
+  grid-row: 2;
+  grid-column: 4 / 6;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.entry-row__extra .tintora-textfield {
+  width: 8rem;
+}
+
+/* The + level with the inputs, below their labels. */
+.entry-row__add {
+  grid-row: 1;
+  grid-column: 6;
+  margin-block-start: 23px;
+}
+
+.entry-row__help {
+  margin: 8px 0 0;
+  font: var(--tintora-font-body);
+  color: var(--tintora-text-on-card-muted);
+}

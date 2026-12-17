@@ -1,0 +1,15 @@
+module.exports = {
+  packagerConfig: {
+    appBundleId: "com.felipevlourenco.granary",
+    // Keep Next's runtime and PGlite's WASM/data on the real filesystem.
+    asar: false,
+    extraResource: ["app/fonts/OFL-Plus-Jakarta-Sans.txt"],
+    ignore: [
+      /^\/(?:\.git|\.github|app|components|docs|i18n|lib|messages|styles|tests)(?:\/|$)/,
+      /^\/\.next\/(?:cache|dev|diagnostics|types)(?:\/|$)/,
+      /^\/drizzle\/meta\/(?!_journal\.json$)/,
+      /^\/desktop\/db-runtime\.ts$/,
+      /^\/(?:\.env[^/]*|forge\.config\.cjs|next\.config\.ts|eslint\.config\.mjs|vitest\.config\.mts|pnpm-(?:lock|workspace)\.yaml|tsconfig\.[^/]+|next-env\.d\.ts)$/,
+    ],
+  },
+};

@@ -1,0 +1,472 @@
+@use "../styles/breakpoints" as *;
+
+.section-card.transactions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  color: var(--tintora-color-ink);
+}
+
+/* The day headers and the rows say what each value is: the column header row is for assistive tech only. */
+.transactions__table > thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.transactions__matches {
+  margin: 0;
+  color: var(--tintora-text-on-card-muted);
+}
+
+.transactions__muted,
+.transactions__group {
+  color: var(--tintora-text-on-card-muted);
+}
+
+.transactions__category {
+  display: block;
+  color: var(--tintora-text-on-card-muted);
+}
+
+.transactions__group {
+  font: var(--tintora-font-caption);
+}
+
+.transactions__table abbr {
+  text-decoration: none;
+}
+
+.transactions__amount {
+  font-weight: 700;
+}
+
+/* Under a card purchase's amount: its parcelas chip and bill months, editable like the rest. */
+.transactions__bills {
+  display: block;
+  margin-block-start: 4px;
+  font: var(--tintora-font-caption);
+  color: var(--tintora-text-on-card-muted);
+  white-space: nowrap;
+}
+
+.transactions__actions {
+  white-space: nowrap;
+  text-align: end;
+}
+
+/* T189: the paperclip sits before the trash, level with it. */
+.transactions__actions .tintora-attachment-indicator,
+.transactions__actions .tintora-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.transactions__actions .tintora-attachment-indicator {
+  margin-inline-end: 4px;
+}
+
+/* Keep row actions quiet next to the editable values. */
+.transactions__actions .tintora-icon-button {
+  --tintora-button-fg: var(--tintora-text-muted);
+  --tintora-button-bg: transparent;
+  --tintora-button-bg-hover: var(--tintora-chip-bg);
+  --tintora-button-bg-pressed: var(--tintora-chip-bg-hover);
+}
+
+/* No background of their own: Tintora lights a hovered row up cell by cell, and a tap on a phone leaves it so. Where a pointer hovers, the whole row
+   lights up instead, gaps included (below). */
+.tintora-table.transactions__table > tbody > tr > * {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.transactions__value {
+  display: block;
+}
+
+/* TX-V03: the day headers, at every width. Below them a row is colour square, date, description over "Grupo › Subgrupo", method, amount
+   and actions: a grid with the same columns from 768px, a phone's own two lines under it (TX-V14). */
+.transactions__table > tbody > tr.transactions__day,
+.transactions__table > tbody > tr.transactions__day > th {
+  display: block;
+}
+
+.tintora-table.transactions__table .transactions__day > th {
+  margin-block-start: 8px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--tintora-line);
+  font: var(--tintora-font-label);
+  color: var(--tintora-text-on-card-muted);
+}
+
+/* TX-V07: the day's net, at the end of its header. */
+.tintora-table.transactions__table .transactions__day > th {
+  display: flex;
+  align-items: center;
+}
+
+.transactions__day-total {
+  margin-inline-start: auto;
+  font-weight: 700;
+}
+
+.transactions__today {
+  margin-inline-start: 4px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: var(--tintora-tint-accent);
+  color: var(--tintora-color-ink);
+  font-size: 0.6875rem;
+}
+
+.tintora-table.transactions__table > tfoot th {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 14px 4px 6px;
+}
+
+.transactions__newest {
+  font-weight: 500;
+  color: var(--tintora-text-on-card-muted);
+}
+
+@include from-tablet {
+  .transactions__table {
+    min-width: 760px;
+  }
+
+  .tintora-table.transactions__table,
+  .transactions__table > tbody,
+  .transactions__table > tfoot,
+  .transactions__table > tfoot > tr {
+    display: block;
+  }
+
+  .transactions__table > tbody > tr[data-kind] {
+    display: grid;
+    grid-template-columns: 10px 5.5rem minmax(0, 1fr) 7.5rem 10rem 5.5rem;
+    grid-template-areas:
+      "square date description method amount actions"
+      "square date category method amount actions";
+    align-content: center;
+    align-items: center;
+    column-gap: 14px;
+    min-height: 54px;
+    padding: 6px 4px;
+    border-radius: var(--r-surface);
+  }
+
+  /* The group's colour, decoration only: the row names the group. Income is green; a transfer is an outline. */
+  .transactions__table > tbody > tr[data-kind]::before {
+    content: "";
+    grid-area: square;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--group-color, var(--tintora-color-success));
+  }
+
+  .transactions__table > tbody > tr[data-kind="transfer"]::before {
+    border: 1.5px solid var(--tintora-chart-axis);
+    background: var(--tintora-chip-bg);
+  }
+
+  .transactions__table > tbody > tr[data-kind] > :nth-child(1) { grid-area: date; font: var(--tintora-font-caption); }
+  .transactions__table > tbody > tr[data-kind] > :nth-child(2) { grid-area: description; align-self: end; }
+  .transactions__table > tbody > tr[data-kind] > :nth-child(3) { grid-area: category; align-self: start; font: var(--tintora-font-caption); }
+  .transactions__table > tbody > tr[data-kind] > :nth-child(4) { grid-area: method; }
+  .transactions__table > tbody > tr[data-kind] > :nth-child(5) { grid-area: amount; }
+  .transactions__table > tbody > tr[data-kind] > :nth-child(6) { grid-area: actions; }
+
+  /* Two classes past Tintora's start-aligned cells: with or without a paperclip, the trash keeps one edge. */
+  .tintora-table.transactions__table .transactions__actions {
+    text-align: end;
+  }
+
+  .tintora-table.transactions__table > tbody > tr[data-kind] > :is(:nth-child(2), :nth-child(3)) {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Two lines in one cell's height: less padding, so their hover and focus boxes don't cover each other. */
+  .transactions__table > tbody > tr[data-kind] > :is(:nth-child(2), :nth-child(3)) .inline-field {
+    margin-block: -1px;
+    padding-block: 1px;
+  }
+
+  .transactions__bills {
+    white-space: normal;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  @include from-tablet {
+    .transactions__table > tbody > tr[data-kind]:hover {
+      background: var(--tintora-fill-ghost-hover);
+    }
+  }
+}
+
+/* TX-V14, a phone: six columns don't fit, so a row is two lines. The first holds the description, the amount and the actions; the second the date,
+   "Grupo › Subgrupo" and the method. A transfer's other amount and a card purchase's bills follow on a line of their own, under the amount.
+   Flex, not a grid: the second line takes the whole width, under the amount and the actions too, and what is long wraps inside its own value. */
+@include below-tablet {
+  .tintora-table.transactions__table {
+    --transactions-actions: 48px; /* the trash (a large icon button); the paperclip, 44px, makes it 92 */
+  }
+
+  .tintora-table.transactions--documents {
+    --transactions-actions: 92px;
+  }
+
+  .tintora-table.transactions__table,
+  .transactions__table > tbody,
+  .transactions__table > tfoot,
+  .transactions__table > tfoot > tr {
+    display: block;
+  }
+
+  .transactions__table > tbody > tr[data-kind] {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    padding: 6px 6px 6px 24px; /* the square's room on the left; on the right the room Meio's 6px bleed needs */
+    border-radius: var(--r-surface);
+  }
+
+  /* A break between the two lines. The row's ::after is the saved-row highlight, so the break is its ::before. */
+  .transactions__table > tbody > tr[data-kind]::before {
+    content: "";
+    order: 4;
+    flex-basis: 100%;
+  }
+
+  /* The group's colour, decoration only: the row names the group. It sits on the description cell, level with it, in the row's left padding. */
+  .transactions__table > tbody > tr[data-kind] > th {
+    position: relative;
+  }
+
+  .transactions__table > tbody > tr[data-kind] > th::before {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(50% - 5px);
+    inset-inline-start: -20px;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--group-color, var(--tintora-color-success));
+  }
+
+  .transactions__table > tbody > tr[data-kind="transfer"] > th::before {
+    border: 1.5px solid var(--tintora-chart-axis);
+    background: var(--tintora-chip-bg);
+  }
+
+  /* The date, the category and the method share the second line: the category takes what the other two leave and wraps inside, so the
+     method always ends the line, and its editor, which grows to the left, stays on screen. */
+  .tintora-table.transactions__table > tbody > tr[data-kind] > * {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .transactions__table > tbody > tr[data-kind] > :nth-child(1) { order: 5; flex: none; font: var(--tintora-font-caption); }
+  .transactions__table > tbody > tr[data-kind] > :nth-child(2) { order: 1; flex: 1 1 0; }
+  .transactions__table > tbody > tr[data-kind] > :nth-child(3) { order: 6; flex: 1 1 0; font: var(--tintora-font-caption); }
+  .transactions__table > tbody > tr[data-kind] > :nth-child(4) { order: 7; flex: none; }
+  .transactions__table > tbody > tr[data-kind] > :nth-child(6) { order: 3; flex: none; }
+
+  /* The amount's cell steps out of the flow: the amount sits on the first line, the notes under it on lines of their own. */
+  .transactions__table > tbody > tr[data-kind] > :nth-child(5) { display: contents; }
+  .transactions__table > tbody > tr[data-kind] .transactions__value { order: 2; flex: none; }
+
+  .transactions__table > tbody > tr[data-kind] .transactions__arrives,
+  .transactions__table > tbody > tr[data-kind] .transactions__bills {
+    flex: 1 0 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding-inline-end: calc(var(--transactions-actions) + 8px); /* under the amount, not under the buttons (and the gap between them) */
+    text-align: end;
+    white-space: normal;
+  }
+
+  .transactions__table > tbody > tr[data-kind] .transactions__arrives { order: 8; }
+  .transactions__table > tbody > tr[data-kind] .transactions__bills { order: 9; }
+
+  /* The 44px buttons are taller than the line: they reach into the row's padding, so the row isn't taller than the others. The trash stays
+     at the right edge with or without the paperclip. */
+  .tintora-table.transactions__table > tbody > tr[data-kind] > .transactions__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: var(--transactions-actions);
+    margin-block: -6px;
+  }
+
+  /* Tintora sizes the paperclip's width by its small variant (24px), its label being text, not an aria-label: 44px here, like the trash. */
+  .transactions__actions .tintora-attachment-indicator {
+    min-width: 44px;
+    margin-inline-end: 0;
+    justify-content: center;
+  }
+
+  /* Meio's editor grows to the left of the cell, and its spinner goes before the value, like Valor's. */
+  .transactions__table > tbody > tr[data-kind] > :nth-child(4) .inline-field__editor {
+    inset-inline: auto -6px;
+  }
+
+  .transactions__table > tbody > tr[data-kind] > :nth-child(4) .inline-field__spinner {
+    inset-inline: auto calc(100% + 6px);
+  }
+}
+
+/* TX-V01, the page head: the period beside the title, search and New at the far right. */
+.page-head--transactions .page-head__controls {
+  flex: 1 1 auto;
+}
+
+.transactions-head__period,
+.transactions-head__end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.transactions-head__end {
+  margin-inline-start: auto;
+}
+
+@include below-tablet {
+  .transactions-head__end {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* A transfer between currencies (T129): what arrived, under what left. */
+.transactions__arrives {
+  font-size: var(--font-small);
+  color: var(--tintora-text-on-card-muted);
+}
+
+/* TX-V11, the undo bar: a dark bar fixed at the bottom centre, an offer on each row, the newest on top. The list ignores the
+   pointer, so only the bars catch it. Above the balance dial on a phone; from a tablet it sits beside it, in the room it leaves. */
+.transactions__undo-list {
+  position: fixed;
+  inset-inline: 16px;
+  inset-block-end: calc(24px + 56px + 12px);
+  z-index: 90; /* under the dial (Tintora's 100): its open cards cover the bar */
+  display: grid;
+  gap: 8px;
+  width: fit-content; /* the widest offer's: stacked bars share one width, centred by the auto margins */
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+
+  @include from-tablet {
+    inset-inline: 96px;
+    inset-block-end: 28px;
+  }
+}
+
+.transactions__undo-offer {
+  --tintora-focus: var(--tintora-color-accent);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 8px 8px 18px;
+  border: 1px solid color-mix(in srgb, var(--tintora-color-white) 14%, transparent);
+  border-radius: 16px;
+  background: var(--tintora-color-ink);
+  box-shadow: var(--tintora-shadow-toast);
+  color: var(--tintora-color-white);
+  font-size: var(--font-small);
+  line-height: 1.3;
+  pointer-events: auto;
+
+  /* Orange on the dark bar. The variant sets these on the button itself, so they go here, not on the bar. */
+  .tintora-button {
+    --tintora-button-fg: var(--tintora-color-on-accent);
+    --tintora-button-bg: var(--tintora-color-accent);
+    --tintora-button-bg-hover: color-mix(in srgb, var(--tintora-color-accent) 88%, var(--tintora-color-white));
+    --tintora-button-bg-pressed: color-mix(in srgb, var(--tintora-color-accent) 88%, black);
+    flex: none;
+    margin-block: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: undo-in var(--dur-fade) var(--ease-out);
+  }
+}
+
+@keyframes undo-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* What was deleted, under the line on a phone, after it from a tablet. A long description is cut here, so the bar keeps its two
+   lines (the button's name has all of it). */
+.transactions__undo-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+
+  @include from-tablet {
+    display: flex;
+    gap: 6px;
+  }
+}
+
+.transactions__undo-text b {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.transactions__undo-context {
+  display: flex;
+  gap: 0.25em;
+  min-width: 0;
+  color: color-mix(in srgb, var(--tintora-color-white) 75%, transparent);
+  white-space: nowrap;
+}
+
+.transactions__undo-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.transactions__undo-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Room under the page while offers show, so the bar never covers the last row (more than three share the third's). */
+.page:has(.transactions__undo-offer) {
+  --undo-room: 72px;
+}
+
+.page:has(.transactions__undo-offer:nth-child(2)) {
+  --undo-room: 144px;
+}
+
+.page:has(.transactions__undo-offer:nth-child(3)) {
+  --undo-room: 216px;
+}

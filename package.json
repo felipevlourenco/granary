@@ -1,0 +1,44 @@
+{
+  "name": "granary",
+  "productName": "Granary",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline personal finance desktop app",
+  "author": "Felipe Lourenço",
+  "main": "desktop/main.cjs",
+  "config": { "forge": "./forge.config.cjs" },
+  "scripts": {
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build && pnpm build:desktop",
+    "build:desktop": "esbuild desktop/db-runtime.ts --bundle --platform=node --packages=external --outfile=.desktop/db-runtime.cjs",
+    "start": "electron .",
+    "package": "pnpm build && electron-forge package",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "date-fns": "^4.4.0",
+    "drizzle-orm": "^0.45.4",
+    "next": "16.5.0",
+    "next-intl": "^4.16.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tintora": "1.26.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "8.1.2",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "electron": "45.8.1",
+    "esbuild": "0.28.1",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "sass": "^1.109.0",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.18.0"
+}

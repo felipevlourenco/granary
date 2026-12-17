@@ -1,0 +1,47 @@
+@use "../styles/breakpoints" as *;
+
+/* Keys are for a keyboard: the button is only on wide screens, as the grid is. */
+.shortcuts-legend__button {
+  display: none;
+}
+
+@include from-tablet {
+  .shortcuts-legend__button {
+    display: inline-flex;
+  }
+}
+
+.shortcuts-legend__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.shortcuts-legend__list > div {
+  display: grid;
+  grid-template-columns: minmax(120px, auto) 1fr;
+  gap: 16px;
+  align-items: baseline;
+}
+
+.shortcuts-legend__list dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.shortcuts-legend__list dd {
+  margin: 0;
+}
+
+.shortcuts-legend__list kbd {
+  padding: 2px 8px;
+  /* Tinted from the text color: readable on the dark modal and the light one. */
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-small);
+  white-space: nowrap;
+}

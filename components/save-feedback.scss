@@ -1,0 +1,23 @@
+tr[data-saved-row] {
+  position: relative;
+}
+
+tr[data-saved-row]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--tintora-color-steps) 16%, transparent);
+  animation: saved-row 600ms var(--ease-out) both;
+}
+
+@keyframes saved-row {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tr[data-saved-row]::after {
+    animation: none;
+  }
+}

@@ -1,0 +1,152 @@
+@use "../styles/breakpoints" as *;
+
+/* Cartões: the bill to pay beside the bills ahead and the paid ones; stacked on a phone. */
+.card-bills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.card-bills .section-card {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 16px;
+  color: var(--tintora-color-ink);
+}
+
+.card-bills__bill {
+  flex: 2 1 560px;
+  min-width: 0;
+}
+
+.card-bills__side {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.card-bills__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.card-bills__header p {
+  margin: 0 0 4px;
+}
+
+.card-bills__muted {
+  margin: 0;
+  font: var(--tintora-font-caption);
+  color: var(--tintora-text-on-card-muted);
+}
+
+.card-bills__total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.card-bills__amount {
+  font: var(--tintora-font-stat-value);
+  font-variant-numeric: tabular-nums;
+}
+
+/* On a phone the category goes: date, description and amount fit without scrolling. */
+@include below-tablet {
+  .card-bills__category {
+    display: none;
+  }
+}
+
+.card-bills__items td,
+.bill-bars__amount,
+.paid-bills__amount {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The bills ahead: month, bar, total. Solid up to this month; striped after it,
+   where only parcelas already bought are on the bill. */
+.bill-bars,
+.paid-bills {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bill-bars__row {
+  display: grid;
+  grid-template-columns: 4rem 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.bill-bars__month {
+  color: var(--tintora-text-on-card-muted);
+}
+
+.bill-bars__track {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--tintora-chart-track);
+}
+
+.bill-bars__bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tintora-color-accent-deep);
+}
+
+.bill-bars__bar[data-later] {
+  background: repeating-linear-gradient(-45deg, var(--tintora-color-accent-deep) 0 4px, var(--tintora-tint-accent) 4px 8px);
+}
+
+.paid-bills li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+}
+
+.paid-bills .card-bills__muted {
+  grid-column: 1 / -1;
+}
+
+/* Lançamentos filtered by a card (T40): its bill for the month, above the table. */
+.bill-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--r-surface);
+  background: var(--tintora-chip-bg);
+}
+
+.bill-banner__text {
+  margin: 0;
+}
+
+
+/* The title card above the bills: a header row only, like the other pages' cards. */
+.section-card.cards-title {
+  flex-direction: column;
+  align-items: stretch;
+  margin-bottom: 24px;
+}
+
+.card-bills [id^="fatura-"] {
+  scroll-margin-top: 96px;
+}

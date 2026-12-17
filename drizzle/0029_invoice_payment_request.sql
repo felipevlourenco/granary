@@ -1,0 +1,2 @@
+ALTER TABLE "invoice_transactions" ADD COLUMN "request_id" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "invoice_transactions_user_request" ON "invoice_transactions" USING btree ("user_id","request_id") WHERE "invoice_transactions"."request_id" IS NOT NULL;

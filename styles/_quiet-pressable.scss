@@ -1,0 +1,22 @@
+@use "focus-ring";
+@use "motion";
+
+@mixin quiet-pressable($fill: var(--tintora-chip-bg), $offset: 2px, $animate: true) {
+  @if $animate {
+    @include motion.press-feedback;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:where(:not(:disabled, [aria-disabled="true"])) {
+      background-color: $fill;
+    }
+  }
+
+  &:active:where(:not(:disabled, [aria-disabled="true"])) {
+    background-color: $fill;
+  }
+
+  &:focus-visible {
+    @include focus-ring.focus-ring($offset);
+  }
+}
