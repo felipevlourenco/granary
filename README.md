@@ -45,18 +45,6 @@ Pass the exact Granaflow owner ID and a stable dataset label. The exporter takes
 
 In Granary’s profile picker, enter a new name, select **Restore from a Granary backup or transfer**, and choose the archive. Granary checks the restored records, month-end balances by account and currency, investment values, budget totals, invoice allocations, and PDF hashes before adding the profile. Keep the export until reconciliation is complete. A production run requires agreement on the owner and cutoff.
 
-## Read-only Granaflow mirror
-
-In the profile picker, start a new profile with **Read-only Granaflow mirror**. Enter the source HTTPS origin and an owner-scoped read-only token. Choose **Sync now** to check for a newer snapshot. The last verified snapshot opens offline. **Access…** lets you replace or forget the local token. The finance and document screens in the mirror are read-only, and the standalone profile remains independently editable.
-
-The client uses `GET /api/granary-sync/v1/snapshot` with a bearer token. A successful response provides:
-
-- `Content-Type: application/vnd.granary.snapshot` and an exact `Content-Length` for the uncompressed archive.
-- `Granary-Revision`, a positive, strictly increasing integer per source owner, and `Granary-SHA256`, the lowercase SHA-256 of the entire archive. A revision must always return the same bytes.
-- A complete Phase 5 transfer archive for that owner, including the cutoff and all ready PDFs. Use a stable dataset label and transaction identities across revisions. Granary checks the owner binding, records, balances, and PDFs before publishing the new generation.
-
-The production Granaflow endpoint and token issuer are pending. To run the synthetic sync and isolation test, use `pnpm test tests/granaflow-sync.test.ts`.
-
 ## Contributing
 
 Open changes as pull requests against `main`. Use a Conventional Commit title such as `feat: add a profile picker` and squash-merge after the **PR checks** job passes. Keep the validated title in the squash commit.

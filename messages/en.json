@@ -6,7 +6,6 @@
     "backupSaved": "Profile backup saved.",
     "backupError": "Could not save the profile backup. Check that the destination is writable and the profile’s PDFs are available.",
     "manage": "Switch profile",
-    "readOnlyMirror": "Read-only Granaflow mirror. To refresh it, choose Sync now in the profile picker.",
     "profile": "Local profile",
     "unavailable": "The profile picker is unavailable.",
     "timeZone": "Time zone",

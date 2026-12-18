@@ -14,7 +14,6 @@ const policy = [
 ].join("; ");
 
 let profile;
-let readOnly = false;
 let nextServer;
 let handle;
 let origin;
@@ -31,7 +30,7 @@ const listener = createServer({
   keepAliveTimeout: 5_000,
   maxHeaderSize: 64 * 1024,
 }, (request, response) => {
-  const status = requestStatus(request, capability, origin, readOnly);
+  const status = requestStatus(request, capability, origin);
   if (status !== 200 || stopping || !handle) {
     response.writeHead(status === 200 ? 503 : status, { "Cache-Control": "no-store", Connection: "close" });
     response.end();
@@ -61,7 +60,6 @@ listener.on("upgrade", (_request, socket) => socket.destroy());
 
 async function start({ dataDir, profile: metadata, importDirectory, capability: key }) {
   capability = key;
-  readOnly = metadata.kind === "mirror";
   const root = join(__dirname, "..");
   profile = await openLocalProfile(dataDir, join(root, "drizzle"), metadata, importDirectory);
   await new Promise((resolve, reject) => {
@@ -106,10 +104,6 @@ parent.on("message", ({ data }) => {
     );
   }
   if (data.type === "import-budget" && !stopping && profile) {
-    if (readOnly) {
-      parent.postMessage({ type: "import-budget-result", id: data.id, result: { error: "readOnly" } });
-      return;
-    }
     if (maintenance) {
       parent.postMessage({ type: "import-budget-result", id: data.id, result: { error: "busy" } });
       return;
@@ -129,7 +123,7 @@ parent.on("message", ({ data }) => {
       () => parent.postMessage({ type: "backup-result", id: data.id, result: { error: "backup" } }),
     ).finally(() => { maintenance = undefined; });
   }
-  if (data.type === "reconcile-documents" && !readOnly && !stopping && profile && !reconciliation) {
+  if (data.type === "reconcile-documents" && !stopping && profile && !reconciliation) {
     reconciliation = profile.reconcileDocuments()
       .catch(() => console.error("Document reconciliation will retry later"))
       .finally(() => { reconciliation = undefined; });
