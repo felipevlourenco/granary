@@ -1,10 +1,11 @@
-const { app, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, session, utilityProcess } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, safeStorage, session, utilityProcess } = require("electron");
 const { randomBytes, randomUUID } = require("node:crypto");
 const { mkdirSync } = require("node:fs");
-const { mkdir, mkdtemp, readFile, realpath, rename, rm } = require("node:fs/promises");
+const { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } = require("node:fs/promises");
 const { basename, dirname, join, resolve, sep } = require("node:path");
 const { capabilityHeader } = require("./request-guard.cjs");
 const { loadRegistry, saveRegistry, profileName, profileDirectory } = require("./profile-registry.cjs");
+const { syncMirror, syncOrigin, validToken, removeGeneration } = require("./mirror-sync.cjs");
 
 const pickerURL = "granary-profile://picker/index.html";
 const pickerFiles = new Map([
@@ -169,8 +170,16 @@ async function activate(profile, nextRegistry, importDirectory) {
     });
     await window.loadURL(origin);
     if (quitting) return;
+    const previous = profile.kind === "mirror" && profile.sync.previous;
+    if (previous) {
+      nextRegistry = {
+        ...nextRegistry, profiles: nextRegistry.profiles.map((item) => item.id === profile.id
+          ? { ...item, sync: { ...item.sync, previous: undefined } } : item),
+      };
+    }
     await saveRegistry(root, nextRegistry);
     registry = nextRegistry;
+    if (previous) void removeGeneration(root, profile, previous.generation).catch(() => {});
     window.show();
     picker?.close();
   } catch (error) {
@@ -230,6 +239,20 @@ function utilityRequest(child, type, fields, timeoutMs, waitForSpawn = false) {
 
 const backupType = { name: "Granary Backup", extensions: ["granarybackup"] };
 
+async function restoreArchive(dataDir, profile, archive) {
+  const child = utilityProcess.fork(join(__dirname, "restore.cjs"), [], {
+    serviceName: "Granary profile restore",
+    env: { NODE_ENV: "production" },
+  });
+  const exited = new Promise((resolve) => child.once("exit", resolve));
+  try {
+    return await utilityRequest(child, "restore", { dataDir, profile, archive }, 180_000, true);
+  } finally {
+    if (child.pid) child.kill();
+    await exited;
+  }
+}
+
 async function restoreProfile(name) {
   const selected = await dialog.showOpenDialog(picker, { properties: ["openFile"], filters: [backupType] });
   if (selected.canceled || quitting) return { cancelled: true };
@@ -241,18 +264,7 @@ async function restoreProfile(name) {
   try {
     await mkdir(dirname(finalDirectory), { recursive: true, mode: 0o700 });
     staging = await mkdtemp(join(dirname(finalDirectory), ".restore-"));
-    const child = utilityProcess.fork(join(__dirname, "restore.cjs"), [], {
-      serviceName: "Granary profile restore",
-      env: { NODE_ENV: "production" },
-    });
-    const exited = new Promise((resolve) => child.once("exit", resolve));
-    let response;
-    try {
-      response = await utilityRequest(child, "restore", { dataDir: join(staging, "db"), profile, archive: selected.filePaths[0] }, 180_000, true);
-    } finally {
-      if (child.pid) child.kill();
-      await exited;
-    }
+    const response = await restoreArchive(join(staging, "db"), profile, selected.filePaths[0]);
     if (!response.ok || quitting) return { error: "restore" };
 
     await rename(staging, finalDirectory);
@@ -260,7 +272,7 @@ async function restoreProfile(name) {
     const next = { ...registry, profiles: [...registry.profiles, profile] };
     await saveRegistry(root, next);
     registry = next;
-    return { ok: true, restored: true, transfer: response.transfer };
+    return { ok: true, restored: true, transfer: Boolean(response.transfer) };
   } catch {
     return { error: "restore" };
   } finally {
@@ -271,6 +283,45 @@ async function restoreProfile(name) {
   }
 }
 
+const credentialPath = (profile) => join(root, "mirror-credentials", profile.id);
+
+async function requireSecureStorage() {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())
+    || (process.platform === "linux" && safeStorage.getSelectedStorageBackend() === "basic_text")) {
+    throw new Error("Secure storage unavailable");
+  }
+}
+
+async function saveCredential(profile, token) {
+  await requireSecureStorage();
+  const path = credentialPath(profile);
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+  try {
+    await writeFile(temporary, await safeStorage.encryptStringAsync(token), { flag: "wx", mode: 0o600, flush: true });
+    await rename(temporary, path);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+async function refreshMirror(profile, origin, token) {
+  const previous = registry;
+  registry = await syncMirror({
+    root, registry, profile, origin, token,
+    restore: async (dataDir, profile, archive) => {
+      const result = await restoreArchive(dataDir, profile, archive);
+      return result.transfer;
+    },
+    beforePublish: async () => {
+      if (quitting) throw new Error("Granary is closing");
+      if (owner?.profile.id === profile.id) await stopOwner();
+      if (quitting) throw new Error("Granary is closing");
+    },
+  });
+  return { ok: true, synced: registry !== previous, current: registry === previous };
+}
+
 function openProfile(profile, profiles, importDirectory) {
   return activate(profile, { ...registry, profiles, last: profile.id }, importDirectory)
     .then(() => ({ ok: true }), async () => {
@@ -279,16 +330,32 @@ function openProfile(profile, profiles, importDirectory) {
     });
 }
 
-pickerHandler("picker:list", () => ({ profiles: registry.profiles, activeId: active?.profile.id ?? null }));
+pickerHandler("picker:list", () => ({
+  profiles: registry.profiles.map(({ id, name, kind, sync }) => ({ id, name, kind, cutoff: sync?.cutoff })),
+  activeId: active?.profile.id ?? null,
+}));
 pickerHandler("picker:open", (id) => runExclusive(() => {
   const profile = registry.profiles.find((item) => item.id === id);
   return profile ? openProfile(profile, registry.profiles) : { error: "unavailable" };
 }));
-pickerHandler("picker:create", (input, mode) => runExclusive(async () => {
+pickerHandler("picker:create", (input, mode, source) => runExclusive(async () => {
   const name = profileName(input);
-  if (!name || !["local", "demo", "import", "backup"].includes(mode)) return { error: "name" };
+  if (!name || !["local", "demo", "import", "backup", "mirror"].includes(mode)) return { error: "name" };
   if (registry.profiles.some((item) => item.name.toLowerCase() === name.toLowerCase())) return { error: "duplicate" };
   if (mode === "backup") return restoreProfile(name);
+  if (mode === "mirror") {
+    const origin = syncOrigin(source?.origin);
+    const token = source?.token;
+    if (!origin || !validToken(token)) return { error: "syncSetup" };
+    const profile = { id: randomUUID(), name, kind: "mirror" };
+    try {
+      await saveCredential(profile, token);
+      return await refreshMirror(profile, origin, token);
+    } catch {
+      await rm(credentialPath(profile), { force: true }).catch(() => {});
+      return { error: "sync" };
+    }
+  }
   let importDirectory;
   if (mode === "import") {
     const selected = await dialog.showOpenDialog(picker, { properties: ["openDirectory"] });
@@ -312,6 +379,33 @@ pickerHandler("picker:create", (input, mode) => runExclusive(async () => {
     }
   }
 }));
+pickerHandler("picker:sync", (id) => runExclusive(async () => {
+  const profile = registry.profiles.find((item) => item.id === id && item.kind === "mirror");
+  if (!profile) return { error: "unavailable" };
+  try {
+    await requireSecureStorage();
+    const { result: token, shouldReEncrypt } = await safeStorage.decryptStringAsync(await readFile(credentialPath(profile)));
+    if (shouldReEncrypt) await saveCredential(profile, token);
+    return await refreshMirror(profile, profile.sync.origin, token);
+  } catch (error) {
+    return { error: error.code === "ENOENT" ? "syncToken" : "sync" };
+  }
+}));
+pickerHandler("picker:credential", (id, token) => runExclusive(async () => {
+  const profile = registry.profiles.find((item) => item.id === id && item.kind === "mirror");
+  if (!profile) return { error: "unavailable" };
+  try {
+    if (token === null) {
+      await rm(credentialPath(profile), { force: true });
+      return { ok: true, disconnected: true };
+    }
+    if (!validToken(token)) return { error: "syncSetup" };
+    await saveCredential(profile, token);
+    return { ok: true, credential: true };
+  } catch {
+    return { error: "sync" };
+  }
+}));
 pickerHandler("picker:rename", (id, input) => runExclusive(async () => {
   const name = profileName(input);
   if (!name) return { error: "name" };
@@ -331,6 +425,7 @@ pickerHandler("picker:rename", (id, input) => runExclusive(async () => {
 activeHandler("profile:info", (current) => ({ name: current.profile.name, kind: current.profile.kind }));
 activeHandler("profile:manage", () => openPicker().then(() => ({ ok: true }), () => ({ error: "open" })));
 activeHandler("profile:budget", (current, year) => runExclusive(async () => {
+  if (current.profile.kind === "mirror") return { error: "readOnly" };
   if (!Number.isInteger(year) || year < 1900 || year > 2100) return { error: "year" };
   const result = await dialog.showOpenDialog(current.window, {
     properties: ["openFile"], filters: [{ name: "CSV", extensions: ["csv"] }],
