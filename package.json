@@ -16,7 +16,8 @@
     "package": "pnpm build && electron-forge package",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "transfer:export": "esbuild scripts/export-granaflow.ts --bundle --platform=node --packages=external --outfile=.desktop/export-granaflow.cjs && node .desktop/export-granaflow.cjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",
@@ -36,13 +37,16 @@
     "@electron-forge/cli": "8.1.2",
     "@types/node": "^24.19.4",
     "@types/papaparse": "5.5.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "aws4fetch": "1.0.20",
     "drizzle-kit": "0.31.11",
     "electron": "45.8.1",
     "esbuild": "0.28.1",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "pg": "^8.23.1",
     "sass": "^1.109.0",
     "typescript": "^5",
     "vitest": "^5.1.2"

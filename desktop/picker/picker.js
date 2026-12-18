@@ -1,6 +1,7 @@
 const en = {
   title: "Profiles", newProfile: "New profile", name: "Profile name", startWith: "Start with", empty: "Empty ledger",
-  backup: "Restore from a Granary backup", restore: "Could not restore this backup. The file may be damaged or incompatible.",
+  backup: "Restore from a Granary backup or transfer", restore: "Could not restore this backup. The file may be damaged or incompatible.",
+  verified: "Transfer verified and restored to a new profile. Open it from the list.",
   restored: "Backup restored to a new profile. Open it from the list.",
   demo: "Synthetic demo data", legacy: "Legacy spreadsheet CSVs", create: "Create profile", openButton: "Open",
   rename: "Rename", save: "Save", cancel: "Cancel", active: "Current profile", loading: "Opening profile…",
@@ -10,7 +11,8 @@ const en = {
 };
 const pt = {
   title: "Perfis", newProfile: "Novo perfil", name: "Nome do perfil", startWith: "Começar com", empty: "Lançamentos vazios",
-  backup: "Restaurar de um backup do Granary", restore: "Não foi possível restaurar este backup. O arquivo pode estar danificado ou ser incompatível.",
+  backup: "Restaurar de um backup ou exportação do Granary", restore: "Não foi possível restaurar este backup. O arquivo pode estar danificado ou ser incompatível.",
+  verified: "Exportação verificada e restaurada em um novo perfil. Abra-o na lista.",
   restored: "Backup restaurado em um novo perfil. Abra-o na lista.",
   demo: "Dados de demonstração", legacy: "CSVs da planilha antiga", create: "Criar perfil", openButton: "Abrir",
   rename: "Renomear", save: "Salvar", cancel: "Cancelar", active: "Perfil atual", loading: "Abrindo o perfil…",
@@ -41,7 +43,7 @@ async function run(action) {
   try {
     const result = await action();
     const error = result.error === "name" ? "nameError" : result.error;
-    status.textContent = error ? text[error] || text.unavailable : result.restored ? text.restored : "";
+    status.textContent = error ? text[error] || text.unavailable : result.transfer ? text.verified : result.restored ? text.restored : "";
     if (result.ok) await render();
   } catch {
     status.textContent = text.unavailable;

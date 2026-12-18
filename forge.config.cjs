@@ -24,8 +24,9 @@ module.exports = {
     asar: false,
     extraResource: ["app/fonts/OFL-Plus-Jakarta-Sans.txt"],
     ignore: [
-      /^\/(?:\.git|\.github|app|components|docs|i18n|lib|messages|styles|tests)(?:\/|$)/,
+      /^\/(?:\.git|\.github|app|components|docs|i18n|lib|messages|scripts|styles|tests)(?:\/|$)/,
       /\.granarybackup$/i,
+      /^\/\.desktop\/export-granaflow\.cjs$/,
       /^\/\.next\/(?:cache|dev|diagnostics|types)(?:\/|$)/,
       /^\/drizzle\/meta\/(?!_journal\.json$)/,
       /^\/desktop\/(?:db-runtime\.ts|make-dmg\.sh)$/,

@@ -82,10 +82,10 @@ export async function writeArchive<T extends { files: BackupFile[] }>(
   }
 }
 
-export async function readArchive<T>(
+export async function readArchive<T, R>(
   path: string,
   decode: (manifest: unknown) => T,
-  restore: (manifest: T, readPdf: (file: BackupFile) => Promise<Buffer>) => Promise<void>,
+  restore: (manifest: T, readPdf: (file: BackupFile) => Promise<Buffer>) => Promise<R>,
 ) {
   const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
@@ -109,7 +109,7 @@ export async function readArchive<T>(
       offsets.set(file.key, offset);
       offset += file.size;
     }
-    await restore(decode(value), async (file) => {
+    return await restore(decode(value), async (file) => {
       const position = offsets.get(file.key);
       if (position === undefined) throw new InvalidBackup("Missing PDF");
       const data = await readExactly(handle, file.size, position);

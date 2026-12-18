@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { getTableColumns, getTableName, eq, and, asc, sql } from "drizzle-orm";
+import { getTableColumns, getTableName, eq, and, sql, type SQL } from "drizzle-orm";
 import type { PgliteDatabase } from "drizzle-orm/pglite";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -7,6 +7,7 @@ import type { UserId } from "../auth";
 import * as schema from "../db/schema";
 import { documentLimits } from "../domain/documents";
 import { READY, type ObjectStorage } from "../storage/types";
+import { transferSchema, verifyParity } from "./parity";
 import { backupFileSchema, InvalidBackup, readArchive, writeArchive } from "./archive";
 
 type Database = PgliteDatabase<typeof schema>;
@@ -20,7 +21,7 @@ const tables: PgTable[] = [
   schema.invoiceReminderReads, schema.notificationReads, schema.documents,
 ];
 
-const specs = tables.map((table) => {
+export const specs = tables.map((table) => {
   const name = getTableName(table);
   const fields = Object.values(getTableColumns(table));
   const ownerScoped = fields.some((column) => column.name === "user_id");
@@ -30,14 +31,14 @@ const specs = tables.map((table) => {
   return { name, ownerScoped, columns, identities };
 });
 
-const schemaHash = createHash("sha256").update(JSON.stringify(specs)).digest("hex");
+export const schemaHash = createHash("sha256").update(JSON.stringify(specs)).digest("hex");
 const tableData = z.object({
   count: z.number().int().nonnegative(),
   rows: z.string(),
   identities: z.array(z.string().regex(/^[1-9]\d{0,18}$/).nullable()),
 }).strict();
 
-const manifestSchema = z.object({
+export const manifestSchema = z.object({
   schema: z.literal(schemaHash),
   preferences: z.object({
     language: z.enum(["en", "pt-BR"]).nullable(),
@@ -46,6 +47,7 @@ const manifestSchema = z.object({
   }).strict(),
   tables: z.array(tableData).length(specs.length),
   files: z.array(backupFileSchema),
+  transfer: transferSchema.optional(),
 }).strict();
 
 type Manifest = z.infer<typeof manifestSchema>;
@@ -54,20 +56,39 @@ type Spec = (typeof specs)[number];
 const id = sql.identifier;
 const columnList = (names: string[]) => sql.join(names.map((name) => id(name)), sql`, `);
 
+type Reader = { execute(query: SQL): Promise<{ rows: unknown[] }> };
+
 function restriction(spec: Spec, owner: UserId) {
-  const scope = spec.ownerScoped ? sql`user_id = ${owner}` : sql`true`;
+  let scope: SQL;
+  switch (spec.name) {
+    case "card_bills":
+      scope = sql`card_id IN (SELECT id FROM cards WHERE user_id = ${owner})`;
+      break;
+    case "bill_items":
+      scope = sql`transaction_id IN (SELECT id FROM transactions WHERE user_id = ${owner})`;
+      break;
+    case "investment_values":
+      scope = sql`account_id IN (SELECT id FROM accounts WHERE user_id = ${owner})`;
+      break;
+    default:
+      scope = sql`user_id = ${owner}`;
+  }
   return spec.name === "documents" ? sql`${scope} AND state = 'ready'` : scope;
 }
 
-async function dumpRows(tx: Transaction, spec: Spec, owner: UserId) {
-  const { rows: [result] } = await tx.execute<{ count: number; rows: string }>(sql`
+export async function dumpRows(
+  tx: Reader, spec: Spec, owner: UserId, overrides: Record<string, SQL> = {},
+) {
+  const projection = sql.join(spec.columns.map((name) =>
+    overrides[name] ? sql`${overrides[name]} AS ${id(name)}` : id(name)), sql`, `);
+  const { rows: [result] } = await tx.execute(sql`
     SELECT count(*)::int AS count, coalesce(jsonb_agg(data ORDER BY data::text COLLATE "C"), '[]'::jsonb)::text AS rows
     FROM (
       SELECT to_jsonb(projected) AS data FROM (
-        SELECT ${columnList(spec.columns)} FROM ${id(spec.name)} WHERE ${restriction(spec, owner)}
+        SELECT ${projection} FROM ${id(spec.name)} WHERE ${restriction(spec, owner)}
       ) AS projected
     ) AS records`);
-  return result;
+  return z.object({ count: z.number().int().nonnegative(), rows: z.string() }).parse(result);
 }
 
 const sequence = (table: string, column: string) => sql`pg_get_serial_sequence(${`public.${table}`}, ${column})::regclass`;
@@ -80,15 +101,16 @@ async function identityValue(tx: Transaction, table: string, column: string) {
   return row.value;
 }
 
-async function filesFor(tx: Transaction, owner: UserId) {
+export async function filesFor(tx: Pick<Database, "select">, owner: UserId) {
   const { documents } = schema;
   return tx.select({ key: documents.storageKey, size: documents.byteSize, sha256: documents.sha256 })
-    .from(documents).where(and(eq(documents.userId, owner), eq(documents.state, "ready"))).orderBy(asc(documents.storageKey));
+    .from(documents).where(and(eq(documents.userId, owner), eq(documents.state, "ready"))).orderBy(sql`${documents.storageKey} COLLATE "C"`);
 }
 
 export async function exportProfileBackup(db: Database, storage: ObjectStorage, owner: UserId, path: string) {
   return storage.exclusive(async () => {
     const manifest = await db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL TIME ZONE 'UTC'`);
       const [preferences] = await tx.select({
         language: schema.authUsers.language, timeZone: schema.authUsers.timeZone, budgetFolded: schema.authUsers.budgetFolded,
       }).from(schema.authUsers).where(eq(schema.authUsers.id, owner));
@@ -130,15 +152,24 @@ async function ingestTable(tx: Transaction, spec: Spec, data: Manifest["tables"]
 
 /** Only a fresh, private staging database may receive the archive. Every archived owner reference is recreated locally. */
 export async function ingestProfileBackup(db: Database, storage: ObjectStorage, owner: UserId, name: string, path: string) {
-  await readArchive(path, (data) => manifestSchema.parse(data), async (manifest, readPdf) => {
+  return readArchive(path, (data) => manifestSchema.parse(data), async (manifest, readPdf) => {
     await db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL TIME ZONE 'UTC'`);
       await tx.insert(schema.authUsers).values({
         id: owner, name, email: `${owner}@granary.invalid`, ...manifest.preferences,
       });
       for (const [index, spec] of specs.entries()) await ingestTable(tx, spec, manifest.tables[index], owner);
+      if (manifest.transfer) await verifyParity(tx, owner, manifest.transfer);
       const files = await filesFor(tx, owner);
       if (JSON.stringify(files) !== JSON.stringify(manifest.files)) throw new InvalidBackup("PDF inventory differs");
       for (const file of files) await storage.put(READY + file.key, await readPdf(file));
     });
+    if (manifest.transfer) {
+      const { dataset, ownerKey, cutoff, months } = manifest.transfer;
+      return {
+        dataset, ownerKey, cutoff, months: months.length, pdfs: manifest.files.length,
+        records: Object.fromEntries(specs.map(({ name }, index) => [name, manifest.tables[index].count])),
+      };
+    }
   });
 }

@@ -260,7 +260,7 @@ async function restoreProfile(name) {
     const next = { ...registry, profiles: [...registry.profiles, profile] };
     await saveRegistry(root, next);
     registry = next;
-    return { ok: true, restored: true };
+    return { ok: true, restored: true, transfer: response.transfer };
   } catch {
     return { error: "restore" };
   } finally {
