@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
@@ -138,7 +138,13 @@ export async function restoreLocalProfile(dataDir: string, migrationsFolder: str
     const db = drizzle(pg, { schema });
     await migrate(db, { migrationsFolder });
     const storage = await DiskStorage.open(join(dirname(dataDir), "documents"));
-    await ingestProfileBackup(db, storage, profile.id as UserId, profile.name, archive);
+    const transfer = await ingestProfileBackup(db, storage, profile.id as UserId, profile.name, archive);
+    if (transfer) {
+      await writeFile(join(dirname(dataDir), "transfer.json"), JSON.stringify(transfer) + "\n", {
+        flag: "wx", mode: 0o600, flush: true,
+      });
+    }
+    return transfer;
   } finally {
     await pg.close();
   }

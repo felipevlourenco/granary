@@ -31,6 +31,20 @@ In **Settings → Profile backup**, choose **Save backup** and select where to s
 
 In the profile picker, enter a new name, select **Restore from a Granary backup**, and choose the file. Granary validates it offline and adds a separate profile. You can open the restored profile from the list.
 
+## One-time transfer from Granaflow
+
+Run the exporter from this repository on an operator machine with Node.js 24 and the locked dependencies from `pnpm install --frozen-lockfile`. Use a synthetic Granaflow database for the first run. The exporter expects the Granaflow ledger schema through migration `0031_notification_reads`.
+
+Set `GRANAFLOW_TRANSFER_DATABASE_URL` to a direct PostgreSQL connection for a read-only role. For hosted PDFs, set `GRANAFLOW_TRANSFER_S3_ENDPOINT` to the HTTPS origin and supply `GRANAFLOW_TRANSFER_S3_BUCKET`, `GRANAFLOW_TRANSFER_S3_ACCESS_KEY_ID`, and `GRANAFLOW_TRANSFER_S3_SECRET_ACCESS_KEY` for read-only access. `GRANAFLOW_TRANSFER_S3_REGION` defaults to `auto`. For a synthetic or already-downloaded fixture directory, pass `--pdf-dir` pointing to the directory containing `ready/<storage-key>` files.
+
+```sh
+pnpm transfer:export --owner synthetic-amber --dataset rehearsal --out /path/to/rehearsal.granarybackup --pdf-dir /path/to/fixture-pdfs
+```
+
+Pass the exact Granaflow owner ID and a stable dataset label. The exporter takes a repeatable-read snapshot and reports its cutoff, scoped counts, verified PDF inventory, and skipped upload states. It preserves ledger IDs and transaction order, records transaction provenance, and generates fresh PDF storage keys. The archive excludes web auth data and unfinished uploads and is readable by anyone who has the file.
+
+In Granary’s profile picker, enter a new name, select **Restore from a Granary backup or transfer**, and choose the archive. Granary checks the restored records, month-end balances by account and currency, investment values, budget totals, invoice allocations, and PDF hashes before adding the profile. Keep the export until reconciliation is complete. A production run requires agreement on the owner and cutoff.
+
 ## Contributing
 
 Open changes as pull requests against `main`. Use a Conventional Commit title such as `feat: add a profile picker` and squash-merge after the **PR checks** job passes. Keep the validated title in the squash commit.
