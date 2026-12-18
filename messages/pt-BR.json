@@ -6,7 +6,6 @@
     "backupSaved": "Backup do perfil salvo.",
     "backupError": "Não foi possível salvar o backup. Verifique a pasta de destino e se os PDFs do perfil estão disponíveis.",
     "manage": "Trocar de perfil",
-    "readOnlyMirror": "Espelho do Granaflow somente para leitura. Para atualizar, escolha Sincronizar no seletor de perfis.",
     "profile": "Perfil local",
     "unavailable": "O seletor de perfis está indisponível.",
     "timeZone": "Fuso horário",

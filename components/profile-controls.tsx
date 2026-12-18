@@ -11,7 +11,7 @@ type DesktopResult = { ok?: boolean; error?: string; cancelled?: boolean; count?
 declare global {
   interface Window {
     granary?: {
-      profile(): Promise<{ name?: string; kind?: "local" | "demo" | "mirror" }>;
+      profile(): Promise<{ name?: string; kind?: "local" | "demo" }>;
       manageProfiles(): Promise<DesktopResult>;
       onResume(callback: () => void): () => void;
       saveBackup(): Promise<DesktopResult>;

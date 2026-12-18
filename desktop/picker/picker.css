@@ -16,7 +16,7 @@ h1 { margin: 2px 0 20px; font-size: 30px; letter-spacing: -.035em; }
 h2 { margin: 0 0 8px; font-size: 17px; }
 ul { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0 0 22px; }
 ul:empty { display: none; }
-li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 10px; }
+li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; }
 li, #create { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
 li small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }

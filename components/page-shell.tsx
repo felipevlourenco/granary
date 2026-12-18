@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Header, LoadingHeader } from "./header";
 import "./page-shell.scss";
 
@@ -22,17 +22,6 @@ interface PageShellProps {
 
 export function PageShell({ section, title, lastUpdated = null, mainClassName, loading, standalone, tour, ownHead, children }: PageShellProps) {
   const t = useTranslations("shell");
-  const desktop = useTranslations("desktop");
-  const [readOnly, setReadOnly] = useState<boolean>();
-  useEffect(() => {
-    let cancelled = false;
-    const profile = window.granary?.profile();
-    if (!profile) return;
-    void profile.then(({ kind }) => {
-      if (!cancelled) setReadOnly(kind === "mirror");
-    }).catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
   // <html lang> is the default until <HtmlLang> runs (the root layout is a static shell and cannot know the person's language),
   // so the page marks its own language: screen readers get it from the streamed HTML, before any script.
   const lang = useLocale();
@@ -51,10 +40,9 @@ export function PageShell({ section, title, lastUpdated = null, mainClassName, l
         aria-label={loading ? t("loading") : undefined}
       >
         {heading && !ownHead && <h1 className="visually-hidden">{heading}</h1>}
-        {readOnly && <p className="mirror-notice">{desktop("readOnlyMirror")}</p>}
         {children}
       </main>
-      {!readOnly && tour}
+      {tour}
     </>
   );
   return standalone ? content : <div className="page" lang={lang}>{content}</div>;

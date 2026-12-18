@@ -24,10 +24,3 @@
 .skip-link:focus {
   @include focus-ring();
 }
-
-.mirror-notice {
-  padding: .65rem 1rem;
-  margin: 0 0 1rem;
-  border: 1px solid currentColor;
-  border-radius: .5rem;
-}

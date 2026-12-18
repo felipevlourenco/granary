@@ -4,13 +4,6 @@ const { join } = require("node:path");
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const legacyDemo = { id: "demo", name: "Granary Demo", kind: "demo" };
-const hash = /^[a-f0-9]{64}$/;
-const isProfileId = (id) => typeof id === "string" && uuid.test(id);
-
-function validRevision(value) {
-  return value && isProfileId(value.generation) && Number.isSafeInteger(value.revision) && value.revision > 0
-    && hash.test(value.digest) && typeof value.cutoff === "string" && Number.isFinite(Date.parse(value.cutoff));
-}
 
 function profileName(input) {
   if (typeof input !== "string") return null;
@@ -19,13 +12,8 @@ function profileName(input) {
 }
 
 function validProfile(profile) {
-  return profile && (profile.id === "demo" ? profile.kind === "demo" : isProfileId(profile.id))
-    && profileName(profile.name) === profile.name
-    && (["local", "demo"].includes(profile.kind)
-      || (profile.kind === "mirror" && validRevision(profile.sync) && typeof profile.sync.origin === "string"
-        && /^[a-z0-9][a-z0-9-]{0,62}$/.test(profile.sync.dataset) && hash.test(profile.sync.ownerKey)
-        && (profile.sync.previous === undefined || (validRevision(profile.sync.previous)
-          && profile.sync.previous.generation !== profile.sync.generation))));
+  return profile && typeof profile.id === "string" && (profile.id === "demo" ? profile.kind === "demo" : uuid.test(profile.id))
+    && ["local", "demo"].includes(profile.kind) && profileName(profile.name) === profile.name;
 }
 
 async function loadRegistry(root) {
@@ -64,9 +52,7 @@ async function saveRegistry(root, registry) {
 
 function profileDirectory(root, profile) {
   if (!validProfile(profile)) throw new Error("Invalid local profile");
-  return profile.kind === "mirror"
-    ? join(root, "profiles", profile.id, "generations", profile.sync.generation, "db")
-    : join(root, "profiles", profile.id, "db");
+  return join(root, "profiles", profile.id, "db");
 }
 
-module.exports = { loadRegistry, saveRegistry, isProfileId, profileName, profileDirectory };
+module.exports = { loadRegistry, saveRegistry, profileName, profileDirectory };

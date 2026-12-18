@@ -21,12 +21,7 @@
         <option value="demo" data-text="demo">Synthetic demo data</option>
         <option value="backup" data-text="backup">Restore from a Granary backup or transfer</option>
         <option value="import" data-text="legacy">Legacy spreadsheet CSVs</option>
-        <option value="mirror" data-text="mirror">Read-only Granaflow mirror</option>
       </select>
-      <label data-text="syncOrigin" for="origin" hidden>Granaflow HTTPS origin</label>
-      <input id="origin" name="origin" type="url" maxlength="512" autocomplete="off" disabled hidden>
-      <label data-text="accessToken" for="token" hidden>Read-only access token</label>
-      <input id="token" name="token" type="password" maxlength="2048" autocomplete="off" disabled hidden>
       <button class="primary" data-text="create">Create profile</button>
     </form>
     <p id="status" role="status" aria-live="polite"></p>
