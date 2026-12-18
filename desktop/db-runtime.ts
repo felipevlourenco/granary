@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
@@ -19,7 +19,7 @@ import { exportProfileBackup, ingestProfileBackup } from "../lib/snapshot/profil
 interface Profile {
   id: string;
   name: string;
-  kind: "local" | "demo";
+  kind: "local" | "demo" | "mirror";
 }
 
 async function seedDemo(tx: Db, demoOwner: UserId, now: Date) {
@@ -85,7 +85,9 @@ export async function openLocalProfile(dataDir: string, migrationsFolder: string
   opening = true;
   let engine: PGlite | undefined;
   try {
-    await mkdir(dataDir, { recursive: true, mode: 0o700 });
+    const readOnly = profile.kind === "mirror";
+    if (readOnly) await access(join(dataDir, "PG_VERSION"));
+    else await mkdir(dataDir, { recursive: true, mode: 0o700 });
     const pg = engine = await PGlite.create({ dataDir, relaxedDurability: false });
     const db = drizzle(pg, { schema });
     await migrate(db, { migrationsFolder });
@@ -98,11 +100,12 @@ export async function openLocalProfile(dataDir: string, migrationsFolder: string
         if (currentOwners.length !== 1 || current.id !== userId || importDirectory) {
           throw new Error("Profile database has a different owner or is already initialized");
         }
-        if (current.name !== profile.name) {
+        if (!readOnly && current.name !== profile.name) {
           await tx.update(schema.authUsers).set({ name: profile.name }).where(eq(schema.authUsers.id, userId));
         }
         return;
       }
+      if (readOnly) throw new Error("Mirror database is missing its owner");
       await tx.insert(schema.authUsers).values({
         id: userId, name: profile.name, email: `${userId}@granary.invalid`,
       });
@@ -111,7 +114,8 @@ export async function openLocalProfile(dataDir: string, migrationsFolder: string
       else await ensureDefaults(tx, userId, now);
     });
     const storage = await DiskStorage.open(join(dirname(dataDir), "documents"));
-    await sweepDocuments(db, storage);
+    if (readOnly) await pg.exec("SET default_transaction_read_only = on");
+    else await sweepDocuments(db, storage);
     globalThis.granaryLocalProfile = { db, userId, name: profile.name, undoKey: randomBytes(32).toString("base64url"), storage };
     let closing: Promise<void> | undefined;
     return {

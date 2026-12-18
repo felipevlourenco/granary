@@ -7,7 +7,7 @@ const allowedMethods = new Set(["GET", "HEAD", "POST"]);
 const pendingUpload = /^\/api\/documents\/[a-f0-9-]{36}\/pending$/i;
 const documentItem = /^\/api\/documents\/[a-f0-9-]{36}$/i;
 
-function requestStatus(request, capability, origin) {
+function requestStatus(request, capability, origin, readOnly = false) {
   const { headers, method, url } = request;
   const supplied = headers[capabilityHeader];
   if (typeof supplied !== "string" || !/^[\w-]{43}$/.test(supplied)
@@ -18,6 +18,7 @@ function requestStatus(request, capability, origin) {
     return 403;
   }
   if (!url?.startsWith("/") || url.startsWith("//") || url.includes("\\")) return 400;
+  if (readOnly && method !== "GET" && method !== "HEAD") return 405;
   const pdfPut = method === "PUT" && pendingUpload.test(url);
   const pdfDelete = method === "DELETE" && documentItem.test(url);
   if (!allowedMethods.has(method) && !pdfPut && !pdfDelete) return 405;
