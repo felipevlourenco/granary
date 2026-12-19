@@ -25,6 +25,10 @@ Attach PDFs from a transaction’s paperclip or from an invoice. Open **Document
 
 Granary keeps PDF bytes in each profile’s `documents` directory and keeps the metadata, links, and reminder read state in its PGlite database. Preview and download work offline. The PDF limit is 10 MiB per file and 200 MiB per profile.
 
+## Automatic exchange rates
+
+In **Settings → Automatic exchange rates**, save your own ExchangeRate-API key to enable updates for all profiles on this installation. Granary protects the key using macOS Keychain-backed storage and requests EUR rates for BRL and USD from 06:00 UTC each day while running. Profiles use their saved rates offline, including after you remove the key.
+
 ## Back up and restore a profile
 
 In **Settings → Profile backup**, choose **Save backup** and select where to save the `.granarybackup` file. It includes the profile’s ledger, preferences, invoices, reminder read state, and ready PDF attachments. The archive is readable by anyone who has the file.

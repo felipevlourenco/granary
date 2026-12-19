@@ -21,6 +21,7 @@ let capability;
 let stopping = false;
 let maintenance;
 let reconciliation;
+let rateWrite;
 let activeUploads = 0;
 const inFlight = new Set();
 
@@ -84,6 +85,7 @@ async function stop() {
   await Promise.all(inFlight);
   await maintenance;
   await reconciliation;
+  await rateWrite;
   await nextServer?.close();
   await profile?.close();
 }
@@ -130,5 +132,15 @@ parent.on("message", ({ data }) => {
     reconciliation = profile.reconcileDocuments()
       .catch(() => console.error("Document reconciliation will retry later"))
       .finally(() => { reconciliation = undefined; });
+  }
+  if (data.type === "apply-rates" && !stopping && profile) {
+    if (rateWrite || maintenance) {
+      parent.postMessage({ type: "apply-rates-result", id: data.id, result: { error: "busy" } });
+      return;
+    }
+    rateWrite = profile.applyRates(data.pair).then(
+      (changed) => parent.postMessage({ type: "apply-rates-result", id: data.id, result: { changed } }),
+      () => parent.postMessage({ type: "apply-rates-result", id: data.id, result: { error: "write" } }),
+    ).finally(() => { rateWrite = undefined; });
   }
 });

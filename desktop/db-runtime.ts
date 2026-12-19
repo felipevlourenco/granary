@@ -11,6 +11,8 @@ import { importBudget, importCsvs } from "../lib/db/import";
 import * as schema from "../lib/db/schema";
 import { createCard, monthOf, syncBillItems } from "../lib/domain/cards";
 import { ensureDefaults } from "../lib/domain/defaults";
+import { storeExchangeRates } from "../lib/domain/exchange-rates";
+import type { Rates } from "../lib/exchange";
 import { ownedBy } from "../lib/domain/scope";
 import { DiskStorage } from "../lib/storage/disk";
 import { sweepDocuments } from "../lib/domain/documents";
@@ -144,6 +146,8 @@ export async function openLocalProfile(dataDir: string, migrationsFolder: string
       db,
       userId,
       storage,
+      applyRates: ({ rates, fetchedAt }: { rates: Required<Rates>; fetchedAt: number }) =>
+        storeExchangeRates(db, userId, rates, new Date(fetchedAt)),
       backup: (path: string) => exportProfileBackup(db, storage, userId, path),
       reconcileDocuments: () => sweepDocuments(db, storage),
       close: () => closing ??= pg.close().finally(() => { globalThis.granaryLocalProfile = undefined; }),

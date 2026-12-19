@@ -7,6 +7,8 @@ import { Button } from "tintora";
 import { setTimeZone } from "@/app/configuracoes/actions";
 
 type DesktopResult = { ok?: boolean; error?: string; cancelled?: boolean; count?: number };
+export type FxFailure = "secureStorage" | "providerRejected" | "refreshFailed";
+export type FxStatus = { configured: boolean; failure?: FxFailure };
 
 declare global {
   interface Window {
@@ -16,6 +18,9 @@ declare global {
       onResume(callback: () => void): () => void;
       saveBackup(): Promise<DesktopResult>;
       importBudget(year: number): Promise<DesktopResult>;
+      fxStatus(): Promise<FxStatus | { error: string }>;
+      setFxKey(key: string | null): Promise<DesktopResult & { status?: FxStatus }>;
+      onFxUpdated(callback: (status: FxStatus, ratesChanged: boolean) => void): () => void;
     };
   }
 }

@@ -10,4 +10,11 @@ contextBridge.exposeInMainWorld("granary", {
   },
   saveBackup: () => ipcRenderer.invoke("profile:backup"),
   importBudget: (year) => ipcRenderer.invoke("profile:budget", year),
+  fxStatus: () => ipcRenderer.invoke("fx:status"),
+  setFxKey: (key) => ipcRenderer.invoke("fx:set-key", key),
+  onFxUpdated: (callback) => {
+    const listener = (_event, status, changed) => callback(status, changed);
+    ipcRenderer.on("fx:updated", listener);
+    return () => { ipcRenderer.removeListener("fx:updated", listener); };
+  },
 });

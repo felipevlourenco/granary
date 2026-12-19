@@ -29,6 +29,7 @@ async function PrivacyText() {
     <article className="privacy__text">
       <h1>{t("privacy")}</h1>
       <p>{t("privacyStorage")}</p>
+      <p>{t("privacyRates")}</p>
       <p>{t("privacyExports")}</p>
     </article>
   );
