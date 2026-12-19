@@ -43,15 +43,31 @@ function startUtility(profile, importDirectory) {
   });
   const exited = new Promise((resolve) => child.once("exit", resolve));
   let timeout;
+  let upgrading = false;
+  let onMessage;
   const ready = new Promise((resolve, reject) => {
-    timeout = setTimeout(() => reject(new Error("Local server startup timed out")), 45_000);
+    const startupTimeout = () => reject(new Error("Local server startup timed out"));
+    timeout = setTimeout(startupTimeout, 45_000);
     child.once("spawn", () => child.postMessage({ type: "start", dataDir: profileDirectory(root, profile), profile, importDirectory, capability }));
-    child.once("message", (message) => {
+    onMessage = (message) => {
+      if (message.type === "upgrading" && !upgrading) {
+        upgrading = true;
+        clearTimeout(timeout);
+        timeout = setTimeout(startupTimeout, 180_000);
+        return;
+      }
       if (message.type === "ready") resolve(message.origin);
-      else reject(new Error("Local server startup failed"));
-    });
+      if (message.type === "failed") {
+        const code = ["upgrade", "schema"].includes(message.reason) ? message.reason : "open";
+        reject(Object.assign(new Error("Local server startup failed"), { code }));
+      }
+    };
+    child.on("message", onMessage);
     void exited.then(() => reject(new Error("Local server exited")));
-  }).finally(() => clearTimeout(timeout));
+  }).finally(() => {
+    clearTimeout(timeout);
+    child.off("message", onMessage);
+  });
   return { child, ready, exited, capability, profile, downloads: new Set() };
 }
 
@@ -273,9 +289,9 @@ async function restoreProfile(name) {
 
 function openProfile(profile, profiles, importDirectory) {
   return activate(profile, { ...registry, profiles, last: profile.id }, importDirectory)
-    .then(() => ({ ok: true }), async () => {
+    .then(() => ({ ok: true }), async (error) => {
       if (!picker && !quitting) await openPicker();
-      return { error: importDirectory ? "import" : "open" };
+      return { error: importDirectory ? "import" : ["upgrade", "schema"].includes(error.code) ? error.code : "open" };
     });
 }
 
@@ -391,6 +407,11 @@ if (!app.requestSingleInstanceLock()) {
     if (profile) {
       const result = await runExclusive(() => openProfile(profile, registry.profiles));
       if (result.ok || quitting) return;
+      if (result.error === "upgrade") {
+        dialog.showErrorBox("Granary couldn’t upgrade the profile", "Your previous profile data is still in place. You can reopen it in the previous version of Granary.");
+      } else if (result.error === "schema") {
+        dialog.showErrorBox("Granary couldn’t open the profile", "This profile’s database is incompatible with this version of Granary.");
+      }
     }
     await openPicker();
   }).catch(() => {

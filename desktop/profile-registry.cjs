@@ -27,13 +27,15 @@ async function loadRegistry(root) {
     return registry;
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
-    try {
-      // Phase 1 used this directory directly. Keep the existing database and owner.
-      if ((await lstat(join(root, "profiles", "demo", "db", "PG_VERSION"))).isFile()) {
-        return { version: 1, profiles: [legacyDemo], last: legacyDemo.id };
+    // Phase 1 used this directory directly. Its first upgrade can be interrupted before a registry exists.
+    for (const directory of ["demo", ".demo.upgrade-original"]) {
+      try {
+        if ((await lstat(join(root, "profiles", directory, "db", "PG_VERSION"))).isFile()) {
+          return { version: 1, profiles: [legacyDemo], last: legacyDemo.id };
+        }
+      } catch (legacyError) {
+        if (legacyError.code !== "ENOENT") throw legacyError;
       }
-    } catch (legacyError) {
-      if (legacyError.code !== "ENOENT") throw legacyError;
     }
     return { version: 1, profiles: [], last: null };
   }

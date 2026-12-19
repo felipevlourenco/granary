@@ -1,4 +1,5 @@
-import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { cp, mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
@@ -6,9 +7,11 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { asc } from "drizzle-orm";
 import { expect, test } from "vitest";
-import { openLocalProfile } from "../desktop/db-runtime";
+import { openLocalProfile, ProfileSchemaError, ProfileUpgradeError } from "../desktop/db-runtime";
 import { loadRegistry, profileDirectory, saveRegistry } from "../desktop/profile-registry.cjs";
 import { transactions } from "../lib/db/schema";
+import { completeUpload, documentLimits, initUpload, readDocument, receiveUpload } from "../lib/domain/documents";
+import { attachDocumentToTransaction, getTransactionDocuments } from "../lib/domain/transaction-documents";
 
 test("adopts the Phase 1 demo in place and preserves its within-day order", async () => {
   const root = await mkdtemp(join(tmpdir(), "granary-upgrade-"));
@@ -40,6 +43,7 @@ test("adopts the Phase 1 demo in place and preserves its within-day order", asyn
       await legacy.close();
     }
 
+    await rename(join(root, "profiles", "demo"), join(root, "profiles", ".demo.upgrade-original"));
     const registry = await loadRegistry(root);
     expect(registry.last).toBe("demo");
     const [profile] = registry.profiles;
@@ -61,6 +65,92 @@ test("adopts the Phase 1 demo in place and preserves its within-day order", asyn
       await upgraded.close();
     }
   } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+}, 60_000);
+
+test("recovers a failed schema upgrade with all synthetic records and PDF bytes intact", async () => {
+  const root = await mkdtemp(join(tmpdir(), "granary-checkpoint-"));
+  const migrations = resolve("drizzle");
+  const profile = { id: randomUUID(), name: "Synthetic checkpoint", kind: "demo" } as const;
+  const data = profileDirectory(root, profile);
+  const profiles = join(root, "profiles");
+  const staged = join(profiles, `.${profile.id}.upgrade`);
+  const checkpoint = join(profiles, `.${profile.id}.pre-upgrade`);
+  const limits = documentLimits();
+  const pdf = Buffer.from("%PDF-1.7\nSynthetic upgrade receipt\nstartxref\n9\n%%EOF\n");
+  let opened: Awaited<ReturnType<typeof openLocalProfile>> | undefined;
+
+  async function nextMigrations(name: string, statements: string) {
+    const folder = join(root, name);
+    await cp(migrations, folder, { recursive: true });
+    const journalFile = join(folder, "meta", "_journal.json");
+    const journal = JSON.parse(await readFile(journalFile, "utf8")) as { entries: { idx: number; tag: string; when: number }[] };
+    const last = journal.entries.at(-1)!;
+    journal.entries.push({ ...last, idx: last.idx + 1, tag: "next_upgrade", when: last.when + 1 });
+    await writeFile(journalFile, JSON.stringify(journal));
+    await writeFile(join(folder, "next_upgrade.sql"), statements);
+    return folder;
+  }
+
+  try {
+    opened = await openLocalProfile(data, migrations, profile);
+    const { db, storage, userId } = opened;
+    const readRecords = (profile: NonNullable<typeof opened>) => profile.db.select().from(transactions).orderBy(asc(transactions.id));
+    const before = await readRecords(opened);
+    expect(before.length).toBeGreaterThan(0);
+    const transaction = before.find(({ description }) => description === "Mercado da semana")!.id;
+    const upload = await initUpload(db, userId, {
+      filename: "synthetic.pdf", size: pdf.length, sha256: createHash("sha256").update(pdf).digest("hex"),
+    }, limits);
+    if (!upload.ok) throw new Error("Missing synthetic upload");
+    expect(await receiveUpload(db, storage, userId, upload.id, new Request("http://127.0.0.1/pending", {
+      method: "PUT", headers: { "content-length": String(pdf.length) }, body: new Uint8Array(pdf),
+    }), limits)).toBe("stored");
+    expect(await completeUpload(db, storage, userId, upload.id, limits)).toEqual({ ok: true, state: "ready" });
+    expect(await attachDocumentToTransaction(db, userId, transaction, upload.id)).toEqual({ ok: true });
+    const [ready] = await storage.list("ready/");
+    await opened.close();
+    opened = undefined;
+    expect(await readdir(profiles)).toEqual([profile.id]);
+
+    // The SQL commits on the staged copy. Startup validation then fails because the owner is gone.
+    const broken = await nextMigrations("broken-migrations", `
+      UPDATE transactions SET description = 'Would overwrite the ledger';
+      --> statement-breakpoint
+      ALTER TABLE auth_users RENAME TO inaccessible_owner;
+    `);
+    await expect(openLocalProfile(data, broken, profile)).rejects.toBeInstanceOf(ProfileUpgradeError);
+    expect((await readdir(profiles)).sort()).toEqual([`.${profile.id}.pre-upgrade`, profile.id]);
+    expect(await readFile(join(checkpoint, "documents", ready.key))).toEqual(pdf);
+
+    // Simulate interruption after the original directory was moved aside for publication.
+    await rename(join(profiles, profile.id), join(profiles, `.${profile.id}.upgrade-original`));
+    await mkdir(staged);
+    await writeFile(join(staged, "incomplete"), "abandoned staging data");
+    opened = await openLocalProfile(data, migrations, profile);
+    expect((await readdir(profiles)).sort()).toEqual([`.${profile.id}.pre-upgrade`, profile.id]);
+    expect(await readRecords(opened)).toEqual(before);
+    expect(await readDocument(opened.db, opened.storage, opened.userId, upload.id, limits))
+      .toEqual({ filename: "synthetic.pdf", bytes: pdf });
+    expect((await getTransactionDocuments(opened.db, opened.userId, [transaction])).get(transaction)).toHaveLength(1);
+    await opened.close();
+    opened = undefined;
+
+    const valid = await nextMigrations("valid-migrations", "ALTER TABLE transactions ADD COLUMN upgrade_probe text;");
+    opened = await openLocalProfile(data, valid, profile);
+    expect(await readRecords(opened)).toEqual(before);
+    await opened.close();
+    opened = undefined;
+    await expect(openLocalProfile(data, migrations, profile)).rejects.toBeInstanceOf(ProfileSchemaError);
+
+    // The retained physical checkpoint can still be opened by the old schema.
+    opened = await openLocalProfile(join(checkpoint, "db"), migrations, profile);
+    expect(await readRecords(opened)).toEqual(before);
+    expect(await readDocument(opened.db, opened.storage, opened.userId, upload.id, limits))
+      .toEqual({ filename: "synthetic.pdf", bytes: pdf });
+  } finally {
+    await opened?.close();
     await rm(root, { force: true, recursive: true });
   }
 }, 60_000);

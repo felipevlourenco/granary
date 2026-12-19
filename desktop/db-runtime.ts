@@ -15,6 +15,9 @@ import { ownedBy } from "../lib/domain/scope";
 import { DiskStorage } from "../lib/storage/disk";
 import { sweepDocuments } from "../lib/domain/documents";
 import { exportProfileBackup, ingestProfileBackup } from "../lib/snapshot/profile";
+import { hasPendingProfileMigrations, recoverProfileUpgrade, upgradeProfile } from "./profile-upgrade";
+
+export { ProfileSchemaError, ProfileUpgradeError } from "./profile-upgrade";
 
 interface Profile {
   id: string;
@@ -76,42 +79,65 @@ async function seedDemo(tx: Db, demoOwner: UserId, now: Date) {
   }
 }
 
+async function initializeProfile(db: Db, dataDir: string, profile: Profile, importDirectory: string | undefined, now: Date) {
+  const userId = (profile.id === "demo" ? "granary-demo" : profile.id) as UserId;
+  await db.transaction(async (tx) => {
+    // The owner row is the seed marker. Initialize it atomically with the ledger.
+    const currentOwners = await tx.select({ id: schema.authUsers.id, name: schema.authUsers.name }).from(schema.authUsers).limit(2);
+    if (currentOwners.length) {
+      const [current] = currentOwners;
+      if (currentOwners.length !== 1 || current.id !== userId || importDirectory) {
+        throw new Error("Profile database has a different owner or is already initialized");
+      }
+      if (current.name !== profile.name) {
+        await tx.update(schema.authUsers).set({ name: profile.name }).where(eq(schema.authUsers.id, userId));
+      }
+      return;
+    }
+    await tx.insert(schema.authUsers).values({
+      id: userId, name: profile.name, email: `${userId}@granary.invalid`,
+    });
+    if (importDirectory) await importCsvs(tx, userId, importDirectory);
+    else if (profile.kind === "demo") await seedDemo(tx, userId, now);
+    else await ensureDefaults(tx, userId, now);
+  });
+  const storage = await DiskStorage.open(join(dirname(dataDir), "documents"));
+  await sweepDocuments(db, storage);
+  return { userId, storage };
+}
+
 let opening = false;
 
 export { importBudget };
 
-export async function openLocalProfile(dataDir: string, migrationsFolder: string, profile: Profile, importDirectory?: string, now = new Date()) {
+export async function openLocalProfile(dataDir: string, migrationsFolder: string, profile: Profile, importDirectory?: string, now = new Date(), onUpgrade?: () => void) {
   if (opening || globalThis.granaryLocalProfile) throw new Error("A local profile is already active");
   opening = true;
   let engine: PGlite | undefined;
   try {
+    const existing = await recoverProfileUpgrade(dataDir);
     await mkdir(dataDir, { recursive: true, mode: 0o700 });
-    const pg = engine = await PGlite.create({ dataDir, relaxedDurability: false });
-    const db = drizzle(pg, { schema });
-    await migrate(db, { migrationsFolder });
-    const userId = (profile.id === "demo" ? "granary-demo" : profile.id) as UserId;
-    await db.transaction(async (tx) => {
-      // The owner row is the seed marker. Initialize it atomically with the ledger.
-      const currentOwners = await tx.select({ id: schema.authUsers.id, name: schema.authUsers.name }).from(schema.authUsers).limit(2);
-      if (currentOwners.length) {
-        const [current] = currentOwners;
-        if (currentOwners.length !== 1 || current.id !== userId || importDirectory) {
-          throw new Error("Profile database has a different owner or is already initialized");
+    engine = await PGlite.create({ dataDir, relaxedDurability: false });
+    if (existing && await hasPendingProfileMigrations(engine, migrationsFolder)) {
+      onUpgrade?.();
+      await engine.close();
+      engine = undefined;
+      await upgradeProfile(dataDir, async (stagedDataDir) => {
+        const staged = await PGlite.create({ dataDir: stagedDataDir, relaxedDurability: false });
+        try {
+          const db = drizzle(staged, { schema });
+          await migrate(db, { migrationsFolder });
+          await initializeProfile(db, stagedDataDir, profile, importDirectory, now);
+        } finally {
+          await staged.close();
         }
-        if (current.name !== profile.name) {
-          await tx.update(schema.authUsers).set({ name: profile.name }).where(eq(schema.authUsers.id, userId));
-        }
-        return;
-      }
-      await tx.insert(schema.authUsers).values({
-        id: userId, name: profile.name, email: `${userId}@granary.invalid`,
       });
-      if (importDirectory) await importCsvs(tx, userId, importDirectory);
-      else if (profile.kind === "demo") await seedDemo(tx, userId, now);
-      else await ensureDefaults(tx, userId, now);
-    });
-    const storage = await DiskStorage.open(join(dirname(dataDir), "documents"));
-    await sweepDocuments(db, storage);
+      engine = await PGlite.create({ dataDir, relaxedDurability: false });
+    }
+    const pg = engine;
+    const db = drizzle(pg, { schema });
+    if (!existing) await migrate(db, { migrationsFolder });
+    const { userId, storage } = await initializeProfile(db, dataDir, profile, importDirectory, now);
     globalThis.granaryLocalProfile = { db, userId, name: profile.name, undoKey: randomBytes(32).toString("base64url"), storage };
     let closing: Promise<void> | undefined;
     return {
