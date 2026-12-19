@@ -58,3 +58,7 @@ Open changes as pull requests against `main`. Use a Conventional Commit title su
 Every squash merge creates a Git tag and GitHub Release. A breaking marker such as `feat!:` or a `BREAKING CHANGE:` footer increments the major version. Features increment the minor version. Fixes, performance changes, docs, and other changes increment the patch version. The first release starts from the virtual baseline `v0.0.0`.
 
 New releases include a `Granary-<version>-macOS-arm64.dmg` for Apple Silicon Macs. Open the image and drag Granary into Applications. The release workflow signs the app and image with Developer ID and publishes the DMG after Apple notarizes it and the ticket is stapled. Local packages built without signing credentials are development builds.
+
+## GitHub Pages
+
+The public product and download page lives in [docs/index.html](docs/index.html). To publish it, choose **Settings → Pages → Deploy from a branch** and select **main** and **/docs**. The site uses the latest GitHub Release to find the macOS installer.
