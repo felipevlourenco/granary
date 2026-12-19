@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="Granary is an offline personal finance app for Apple Silicon Macs. Track spending, plan budgets, and manage investments, invoices, and receipts.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Granary — Personal finance for Mac">
+  <meta property="og:description" content="An offline desktop app for your spending, budgets, investments, and receipts.">
+  <link rel="icon" href="./assets/granary-icon.png" type="image/png">
+  <link rel="stylesheet" href="./assets/site.css">
+  <script src="./assets/releases.js" defer></script>
+  <title>Granary — Personal finance for Mac</title>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="#top">
+      <img src="./assets/granary-icon.png" width="32" height="32" alt="">
+      Granary
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-download" href="#download">Download <span aria-hidden="true">↓</span></a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy" data-enter>
+        <p class="eyebrow"><span class="status-dot"></span> Offline personal finance for Mac</p>
+        <h1 id="hero-title">A home for your<br> money <i>on your Mac.</i></h1>
+        <p class="intro">Track spending, plan budgets, and keep receipts. Granary stores your financial records on your Mac.</p>
+        <div class="actions">
+          <a class="button" href="#download">Download for Mac <span aria-hidden="true">↓</span></a>
+          <a class="text-link" href="https://github.com/felipevlourenco/granary">View on GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="platform">Apple Silicon · macOS 13 or later</p>
+      </div>
+
+      <div class="hero-stage" data-visual data-moment="dashboard">
+        <figure class="app-frame">
+          <div class="window-bar" aria-hidden="true"><span class="window-dots"><b></b><b></b><b></b></span>Granary</div>
+          <img src="./assets/dashboard.webp" width="1320" height="900" alt="Granary’s demo dashboard showing account balances, spending, and monthly activity.">
+        </figure>
+      </div>
+    </section>
+
+    <section class="features wrap" id="features" aria-labelledby="features-title">
+      <div class="section-heading">
+        <p class="eyebrow">What’s inside</p>
+        <h2 id="features-title">From the daily ledger<br> to the year ahead.</h2>
+      </div>
+      <div class="feature-list">
+        <article>
+          <h3>Accounts &amp; transactions</h3>
+          <p>Track income, expenses, transfers, and credit card activity. See balances and recent activity from the dashboard.</p>
+        </article>
+        <article>
+          <h3>Monthly &amp; yearly budgets</h3>
+          <p>Plan by category, compare actual spending with your budget, and see how the numbers add up over the year.</p>
+        </article>
+        <article>
+          <h3>Spending analysis</h3>
+          <p>See how spending and cash flow change over time, and find the categories driving the difference.</p>
+        </article>
+        <article>
+          <h3>Investments &amp; currencies</h3>
+          <p>Follow investment balances in EUR, BRL, and USD. Use saved exchange rates offline or enable automatic updates with your own ExchangeRate-API key.</p>
+        </article>
+        <article>
+          <h3>Invoices &amp; receipts</h3>
+          <p>Attach PDFs to transactions or invoices, see planned bills in your budget, and get due-date reminders in Granary.</p>
+        </article>
+        <article>
+          <h3>Profiles &amp; imports</h3>
+          <p>Start fresh, explore a demo with synthetic data, import a legacy Numbers CSV export, or restore a Granary backup into a separate profile.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="local" aria-labelledby="local-title">
+      <div class="wrap local-layout">
+        <div class="local-copy">
+          <p class="eyebrow">Local by design</p>
+          <h2 id="local-title">Your records<br> stay with you.</h2>
+          <p>Each profile has its own database and PDF folder on your Mac. Open your ledger, preview receipts, and work on budgets offline without a Granary account.</p>
+          <p>Export finance data as CSV or save a <code>.granarybackup</code> file with your ledger, preferences, invoices, and attached PDFs.</p>
+          <a class="text-link" href="#faq">Read about backups <span aria-hidden="true">↓</span></a>
+        </div>
+        <figure class="app-frame budget-frame">
+          <div class="window-bar" aria-hidden="true"><span class="window-dots"><b></b><b></b><b></b></span>Granary</div>
+          <img src="./assets/budget.webp" width="1320" height="900" alt="Granary’s yearly budget view showing monthly plans by spending category." loading="lazy">
+        </figure>
+      </div>
+    </section>
+
+    <section class="download wrap" id="download" aria-labelledby="download-title">
+      <div class="section-heading">
+        <p class="eyebrow">Get started</p>
+        <h2 id="download-title">Install Granary.</h2>
+        <p>Download the signed and notarized disk image for Apple Silicon Macs running macOS 13 or later.</p>
+      </div>
+      <div class="install">
+        <div class="installer">
+          <img src="./assets/granary-icon.png" width="72" height="72" alt="" loading="lazy">
+          <div>
+            <h3>Granary for Mac</h3>
+            <p id="release-info">Apple Silicon · DMG</p>
+          </div>
+          <a id="installer-link" class="button" href="https://github.com/felipevlourenco/granary/releases/latest">
+            <span id="installer-label">Get the latest release</span><span aria-hidden="true">↓</span>
+          </a>
+        </div>
+        <ol class="steps">
+          <li>Download the <code>.dmg</code> from GitHub.</li>
+          <li>Open it and drag Granary into Applications.</li>
+          <li>Launch Granary and create a profile or try the demo.</li>
+        </ol>
+        <a class="text-link" href="https://github.com/felipevlourenco/granary/releases">Release notes &amp; older versions <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="faq wrap" id="faq" aria-labelledby="faq-title">
+      <div class="section-heading">
+        <h2 id="faq-title">Frequently asked<br> questions.</h2>
+      </div>
+      <div class="questions">
+        <details>
+          <summary>Which Macs can run Granary?</summary>
+          <p>The published installer supports Apple Silicon (M-series) Macs running macOS 13 Ventura or later.</p>
+        </details>
+        <details>
+          <summary>Does Granary need an internet connection?</summary>
+          <p>You need a connection to download the app and use optional automatic exchange-rate updates. Your profiles, ledger, reports, and saved PDFs work offline.</p>
+        </details>
+        <details>
+          <summary>How do automatic exchange rates work?</summary>
+          <p>Add your own ExchangeRate-API key in Settings. While Granary is running, it can fetch EUR rates for BRL and USD from 06:00 UTC each day. Your profiles can use their saved rates offline.</p>
+        </details>
+        <details>
+          <summary>What can I bring into Granary?</summary>
+          <p>The profile picker can import a legacy Numbers export or restore a Granary backup. You can also import a Previsto budget CSV in Settings for a year with no budget. The project README covers the one-time transfer process for Granaflow.</p>
+          <p><a href="https://github.com/felipevlourenco/granary#one-time-transfer-from-granaflow">Granaflow transfer documentation</a></p>
+        </details>
+        <details>
+          <summary>How do I back up or restore a profile?</summary>
+          <p>In Settings, open Profile backup and choose Save backup. To restore, open the profile picker and choose Restore from a Granary backup. Granary creates a separate profile. Anyone with the backup file can read its contents.</p>
+        </details>
+        <details>
+          <summary>Which documents can I attach?</summary>
+          <p>Attach PDF files to a transaction or invoice. Granary supports up to 10 MiB per file and 200 MiB per profile, with offline preview and download.</p>
+        </details>
+        <details>
+          <summary>What languages does Granary support?</summary>
+          <p>Granary is available in English and Brazilian Portuguese. You can switch languages in Settings.</p>
+        </details>
+        <details>
+          <summary>Where can I report a bug or contribute?</summary>
+          <p>Use GitHub Issues to report a problem. The project README explains how to build Granary locally and contribute pull requests.</p>
+          <p><a href="https://github.com/felipevlourenco/granary/issues">GitHub Issues</a> · <a href="https://github.com/felipevlourenco/granary#contributing">Contributing</a></p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="#top"><img src="./assets/granary-icon.png" width="28" height="28" alt="">Granary</a>
+      <nav aria-label="Footer navigation">
+        <a href="https://github.com/felipevlourenco/granary">GitHub</a>
+        <a href="https://github.com/felipevlourenco/granary/releases">Releases</a>
+        <a href="https://github.com/felipevlourenco/granary/issues">Support</a>
+      </nav>
+      <p>By Felipe Lourenço</p>
+    </div>
+  </footer>
+</body>
+</html>
