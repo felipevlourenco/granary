@@ -1,10 +1,11 @@
-const { app, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, session, utilityProcess } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, safeStorage, session, utilityProcess } = require("electron");
 const { randomBytes, randomUUID } = require("node:crypto");
 const { mkdirSync } = require("node:fs");
 const { mkdir, mkdtemp, readFile, realpath, rename, rm } = require("node:fs/promises");
 const { basename, dirname, join, resolve, sep } = require("node:path");
 const { capabilityHeader } = require("./request-guard.cjs");
 const { loadRegistry, saveRegistry, profileName, profileDirectory } = require("./profile-registry.cjs");
+const { openFxRefresh } = require("./fx-refresh.cjs");
 
 const pickerURL = "granary-profile://picker/index.html";
 const pickerFiles = new Map([
@@ -34,6 +35,8 @@ let owner;
 let operation;
 let quitting = false;
 let quitReady = false;
+let fx;
+let fxTick;
 
 function startUtility(profile, importDirectory) {
   const capability = randomBytes(32).toString("base64url");
@@ -141,6 +144,8 @@ async function activate(profile, nextRegistry, importDirectory) {
   try {
     const origin = next.origin = await next.ready;
     if (quitting) return;
+    await applyCachedRates(next);
+    if (quitting) return;
     const desktopSession = next.session = session.fromPartition(`granary-${randomUUID()}`);
     await desktopSession.setProxy({ mode: "direct" });
     secureSession(desktopSession);
@@ -189,6 +194,7 @@ async function activate(profile, nextRegistry, importDirectory) {
     registry = nextRegistry;
     window.show();
     picker?.close();
+    void refreshFx();
   } catch (error) {
     await stopOwner();
     throw error;
@@ -242,6 +248,37 @@ function utilityRequest(child, type, fields, timeoutMs, waitForSpawn = false) {
     if (waitForSpawn) child.once("spawn", send);
     else send();
   });
+}
+
+async function applyCachedRates(current) {
+  const pair = fx?.cached();
+  if (!pair || current.fxApplied === pair.fetchedAt) return false;
+  const result = await utilityRequest(current.child, "apply-rates", { pair }, 5_000);
+  if (result.error) return false;
+  current.fxApplied = pair.fetchedAt;
+  return result.changed;
+}
+
+function fxStatus() {
+  return fx?.status() ?? { configured: false, failure: "secureStorage" };
+}
+
+function refreshFx() {
+  if (fxTick || !fx || quitting) return;
+  fxTick = (async () => {
+    await fx.refresh();
+    const current = active;
+    if (!current || quitting) return;
+    const changed = await applyCachedRates(current);
+    if (active !== current || current.window.isDestroyed() || quitting) return;
+    const status = fxStatus();
+    const signature = JSON.stringify(status);
+    if (changed || current.fxStatus !== signature) {
+      current.fxStatus = signature;
+      current.window.webContents.send("fx:updated", status, changed);
+    }
+  })().catch(() => console.error("Granary could not complete its exchange rate refresh"))
+    .finally(() => { fxTick = undefined; });
 }
 
 const backupType = { name: "Granary Backup", extensions: ["granarybackup"] };
@@ -345,6 +382,15 @@ pickerHandler("picker:rename", (id, input) => runExclusive(async () => {
   }
 }));
 activeHandler("profile:info", (current) => ({ name: current.profile.name, kind: current.profile.kind }));
+activeHandler("fx:status", fxStatus);
+activeHandler("fx:set-key", async (_current, key) => {
+  const result = await fx?.setKey(key) ?? { error: "secureStorage" };
+  if (result.ok) {
+    await fxTick;
+    void refreshFx();
+  }
+  return { ...result, status: fxStatus() };
+});
 activeHandler("profile:manage", () => openPicker().then(() => ({ ok: true }), () => ({ error: "open" })));
 activeHandler("profile:budget", (current, year) => runExclusive(async () => {
   if (!Number.isInteger(year) || year < 1900 || year > 2100) return { error: "year" };
@@ -396,10 +442,25 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
   app.whenReady().then(async () => {
+    fx = await openFxRefresh({
+      directory: join(root, "fx"),
+      safeStorage: {
+        async isAsyncEncryptionAvailable() {
+          if (!await safeStorage.isAsyncEncryptionAvailable()) return false;
+          if (process.platform !== "linux") return true;
+          return ["gnome_libsecret", "kwallet", "kwallet5", "kwallet6"].includes(safeStorage.getSelectedStorageBackend());
+        },
+        encryptStringAsync: (key) => safeStorage.encryptStringAsync(key),
+        decryptStringAsync: (encrypted) => safeStorage.decryptStringAsync(encrypted),
+      },
+    }).catch(() => undefined);
+    void refreshFx();
+    setInterval(refreshFx, 60_000).unref();
     const reconcile = () => active?.child.postMessage({ type: "reconcile-documents" });
     setInterval(reconcile, 24 * 60 * 60 * 1000).unref();
     powerMonitor.on("resume", () => {
       reconcile();
+      void refreshFx();
       if (active && !active.window.isDestroyed()) active.window.webContents.send("profile:resume");
     });
     registry = await loadRegistry(root);

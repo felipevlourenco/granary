@@ -7,6 +7,7 @@ import { EXPORTS } from "@/lib/domain/export";
 import { repeatAllTours } from "@/app/configuracoes/actions";
 import { PageShell } from "@/components/page-shell";
 import { LanguageSetting } from "@/components/language-setting";
+import { FxProviderSetting } from "@/components/fx-provider-setting";
 import { BudgetImport, ProfileBackup, ProfileButton, TimeZoneSetting } from "@/components/profile-controls";
 import { Tour } from "@/components/tour";
 import { TourHelp } from "@/components/tour-help";
@@ -52,6 +53,9 @@ export default async function SettingsPage() {
             ))}
             {updatedAt ? <small>{t("ratesUpdated", { date: formatShortDate(updatedAt.toISOString().slice(0, 10), locale) })}</small> : <small>{t("ratesNone")}</small>}
           </span>
+        </SettingsRow>
+        <SettingsRow className="settings__export" title={desktop("fxTitle")} description={desktop("fxHelp")}>
+          <FxProviderSetting />
         </SettingsRow>
         <SettingsRow title={desktop("budgetImport")} description={desktop("budgetImportHelp")}><BudgetImport year={now.getFullYear()} /></SettingsRow>
         <SettingsRow className="settings__export" title={exportT("title")} description={exportT("help")}>
