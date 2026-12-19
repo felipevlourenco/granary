@@ -31,6 +31,8 @@ In **Settings → Profile backup**, choose **Save backup** and select where to s
 
 In the profile picker, enter a new name, select **Restore from a Granary backup**, and choose the file. Granary validates it offline and adds a separate profile. You can open the restored profile from the list.
 
+Before a database schema upgrade, Granary saves a checkpoint of the profile’s database and PDFs in Application Support. It upgrades a separate copy and checks that it opens before switching to it. If the upgrade fails, the original profile can still be opened with the previous app version. Granary retains the most recent checkpoint.
+
 ## One-time transfer from Granaflow
 
 Run the exporter from this repository on an operator machine with Node.js 24 and the locked dependencies from `pnpm install --frozen-lockfile`. Use a synthetic Granaflow database for the first run. The exporter expects the Granaflow ledger schema through migration `0031_notification_reads`.

@@ -6,6 +6,8 @@ const en = {
   demo: "Synthetic demo data", legacy: "Legacy spreadsheet CSVs", create: "Create profile", openButton: "Open",
   rename: "Rename", save: "Save", cancel: "Cancel", active: "Current profile", loading: "Opening profile…",
   open: "Granary could not open this profile. Try opening it again.", nameError: "Enter a profile name with up to 60 characters.",
+  upgrade: "The upgrade failed. Your previous profile data is still in place. Open it in the previous version of Granary.",
+  schema: "This profile’s database is incompatible with this version of Granary.",
   duplicate: "A profile with this name already exists.", import: "Granary could not read the spreadsheet exports. Select a folder with the monthly CSVs, plano-de-contas.csv, real.csv, and previsto.csv.",
   unavailable: "This profile is unavailable.", busy: "Granary is finishing another operation.",
 };
@@ -17,6 +19,8 @@ const pt = {
   demo: "Dados de demonstração", legacy: "CSVs da planilha antiga", create: "Criar perfil", openButton: "Abrir",
   rename: "Renomear", save: "Salvar", cancel: "Cancelar", active: "Perfil atual", loading: "Abrindo o perfil…",
   open: "O Granary não conseguiu abrir este perfil. Tente abri-lo novamente.", nameError: "Digite um nome de perfil com até 60 caracteres.",
+  upgrade: "A atualização falhou. Os dados anteriores do perfil foram preservados. Abra-o na versão anterior do Granary.",
+  schema: "O banco de dados deste perfil é incompatível com esta versão do Granary.",
   duplicate: "Já existe um perfil com esse nome.", import: "Não foi possível ler os arquivos. Selecione a pasta com os CSVs mensais, plano-de-contas.csv, real.csv e previsto.csv.",
   unavailable: "Este perfil está indisponível.", busy: "O Granary está finalizando outra operação.",
 };

@@ -2,7 +2,7 @@ const { createServer } = require("node:http");
 const { join } = require("node:path");
 const next = require("next");
 const { config } = require("../.next/required-server-files.json");
-const { openLocalProfile, importBudget } = require("../.desktop/db-runtime.cjs");
+const { openLocalProfile, importBudget, ProfileSchemaError, ProfileUpgradeError } = require("../.desktop/db-runtime.cjs");
 const { prepareRequest, requestStatus } = require("./request-guard.cjs");
 
 const parent = process.parentPort;
@@ -61,7 +61,8 @@ listener.on("upgrade", (_request, socket) => socket.destroy());
 async function start({ dataDir, profile: metadata, importDirectory, capability: key }) {
   capability = key;
   const root = join(__dirname, "..");
-  profile = await openLocalProfile(dataDir, join(root, "drizzle"), metadata, importDirectory);
+  profile = await openLocalProfile(dataDir, join(root, "drizzle"), metadata, importDirectory, undefined,
+    () => parent.postMessage({ type: "upgrading" }));
   await new Promise((resolve, reject) => {
     listener.once("error", reject);
     listener.listen(0, hostname, () => {
@@ -94,7 +95,9 @@ parent.on("message", ({ data }) => {
     starting.catch((error) => {
       // Log the runtime error class only. SQL and request failures may contain ledger data.
       console.error("Granary server could not start:", error.name);
-      parent.postMessage({ type: "failed" });
+      const reason = error instanceof ProfileUpgradeError ? "upgrade"
+        : error instanceof ProfileSchemaError ? "schema" : "open";
+      parent.postMessage({ type: "failed", reason });
     });
   }
   if (data.type === "stop") {
