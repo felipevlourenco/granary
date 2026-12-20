@@ -42,6 +42,19 @@ async function start(version) {
     data: electron.getPath("userData"), version: electron.getVersion(), arch: process.arch,
   }));
   assert.deepEqual(actual, { data: userData, version, arch: "x64" });
+  await app.evaluate(({ utilityProcess }) => {
+    const fork = utilityProcess.fork;
+    utilityProcess.fork = (file, args, options) => {
+      console.log("Starting Windows test utility.", file);
+      const child = fork(file, args, { ...options, stdio: "pipe" });
+      child.stdout?.on("data", (chunk) => console.log("Utility stdout:", chunk.toString()));
+      child.stderr?.on("data", (chunk) => console.log("Utility stderr:", chunk.toString()));
+      child.on("spawn", () => console.log("Utility spawned."));
+      child.on("exit", (code) => console.log("Utility exit:", code));
+      child.on("message", (message) => console.log("Utility message:", message.type, message.reason));
+      return child;
+    };
+  });
   return app.firstWindow();
 }
 
@@ -113,6 +126,9 @@ async function smoke() {
     fresh.locator("#create button").click(),
   ]).catch(async (error) => {
     if (!fresh.isClosed()) console.error("Profile picker status:", await fresh.locator("#status").textContent());
+    console.error("Electron windows:", await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().map((window) => ({ visible: window.isVisible(), url: window.webContents.getURL() })),
+    ));
     throw error;
   });
   await dashboard(firstPage, original);
