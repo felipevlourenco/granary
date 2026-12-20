@@ -69,7 +69,7 @@ async function manage(page) {
 
 async function openProfile(picker, name) {
   const open = picker.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Open|Abrir)$/ });
-  const [page] = await Promise.all([app.waitForEvent("window"), open.click()]);
+  const [page] = await Promise.all([app.waitForEvent("window"), picker.waitForEvent("close"), open.click()]);
   await dashboard(page, name);
   return page;
 }
@@ -106,7 +106,9 @@ async function smoke() {
   assert.equal((await fresh.evaluate(() => window.profiles.list())).profiles.length, 0);
   await fresh.locator("#name").fill(original);
   await fresh.locator("#mode").selectOption("demo");
-  const [firstPage] = await Promise.all([app.waitForEvent("window"), fresh.locator("#create button").click()]);
+  const [firstPage] = await Promise.all([
+    app.waitForEvent("window"), fresh.waitForEvent("close"), fresh.locator("#create button").click(),
+  ]);
   await dashboard(firstPage, original);
   await close();
   const first = (await readRegistry()).profiles[0];

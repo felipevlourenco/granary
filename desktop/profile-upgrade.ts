@@ -25,7 +25,8 @@ async function entryAt(path: string) {
 }
 
 async function flushFile(path: string) {
-  const handle = await openRegularFile(path);
+  // Windows FlushFileBuffers requires write access even if the handle only flushes the file.
+  const handle = await openRegularFile(path, process.platform === "win32" ? "r+" : "r");
   try { await handle.sync(); } finally { await handle.close(); }
 }
 
