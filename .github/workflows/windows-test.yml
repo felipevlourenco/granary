@@ -10,7 +10,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: windows-test-${{ github.ref }}
+  group: windows-test-diagnostic-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
