@@ -103,12 +103,18 @@ async function smoke() {
   installVersion("0.0.1");
   const fresh = await start("0.0.1");
   await fresh.waitForURL("granary-profile://picker/index.html");
+  console.log("The installed x64 app opened a fresh profile picker.");
   assert.equal((await fresh.evaluate(() => window.profiles.list())).profiles.length, 0);
   await fresh.locator("#name").fill(original);
   await fresh.locator("#mode").selectOption("demo");
   const [firstPage] = await Promise.all([
-    app.waitForEvent("window"), fresh.waitForEvent("close"), fresh.locator("#create button").click(),
-  ]);
+    app.waitForEvent("window", { timeout: 90_000 }),
+    fresh.waitForEvent("close", { timeout: 90_000 }),
+    fresh.locator("#create button").click(),
+  ]).catch(async (error) => {
+    if (!fresh.isClosed()) console.error("Profile picker status:", await fresh.locator("#status").textContent());
+    throw error;
+  });
   await dashboard(firstPage, original);
   await close();
   const first = (await readRegistry()).profiles[0];

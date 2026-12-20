@@ -35,11 +35,14 @@ jobs:
           pnpm test
       - name: Build unsigned installer versions
         run: ./desktop/windows/build-test.ps1
-      - name: Verify offline install, restore, and in-place upgrade
-        run: ./desktop/windows/smoke.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: granary-windows-x64-unsigned-test
           path: out/windows-test-installers/Granary-Windows-x64-test-*.exe
           if-no-files-found: error
           retention-days: 7
+      - name: Verify offline install, restore, and in-place upgrade
+        env:
+          DEBUG: pw:browser
+          ELECTRON_ENABLE_LOGGING: '1'
+        run: ./desktop/windows/smoke.ps1
