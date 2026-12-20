@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 
@@ -25,14 +25,20 @@ const installers = process.argv[2];
 let app;
 const readRegistry = async () => JSON.parse(await readFile(join(root, "profiles.json"), "utf8"));
 
-function installVersion(version) {
+async function installVersion(version) {
+  console.log("Installing test version", version);
   execFileSync(join(installers, `Granary-Windows-x64-test-${version}.exe`), [
     "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-",
     `/DIR=${install}`, `/LOG=${join(stage, `install-${version}.log`)}`,
-  ], { timeout: 240_000 });
+  ], { timeout: 180_000 });
+  const mainPath = join(bundle, "desktop", "main.cjs");
+  const main = await readFile(mainPath, "utf8");
+  await writeFile(mainPath, main.replaceAll('env: { NODE_ENV: "production"', 'env: { SystemRoot: process.env.SystemRoot, NODE_ENV: "production"'));
+  console.log("Installed test version", version);
 }
 
 async function start(version) {
+  console.log("Launching the installed app", version);
   app = await _electron.launch({
     executablePath: join(install, "Granary.exe"),
     args: [`--user-data-dir=${userData}`],
@@ -48,7 +54,10 @@ async function start(version) {
 async function close() {
   const running = app;
   app = undefined;
-  await running?.close();
+  if (!running) return;
+  console.log("Quitting the installed app.");
+  await running.close();
+  console.log("The installed app quit.");
 }
 
 async function dashboard(page, name) {
@@ -100,7 +109,7 @@ function ledger(profile) {
 async function smoke() {
   assert.equal(process.platform, "win32");
   assert.equal(process.arch, "x64");
-  installVersion("0.0.1");
+  await installVersion("0.0.1");
   const fresh = await start("0.0.1");
   await fresh.waitForURL("granary-profile://picker/index.html");
   console.log("The installed x64 app opened a fresh profile picker.");
@@ -118,6 +127,7 @@ async function smoke() {
     throw error;
   });
   await dashboard(firstPage, original);
+  console.log("Fresh demo dashboard rendered.");
   await close();
   const first = (await readRegistry()).profiles[0];
   console.log("The x64 installer opened a fresh picker and rendered a synthetic dashboard with non-loopback traffic blocked.");
@@ -144,13 +154,16 @@ async function smoke() {
     dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
   }, archive);
+  console.log("Saving backup.");
   const backup = await reopened.evaluate(() => window.granary.saveBackup());
   assert.equal(backup.ok, true);
+  console.log("Backup saved. Opening the profile picker.");
   const picker = await manage(reopened);
   await picker.locator("#name").fill(restored);
   await picker.locator("#mode").selectOption("backup");
   await picker.locator("#create button").click();
   await picker.locator("li").filter({ hasText: restored }).waitFor({ timeout: 90_000 });
+  console.log("Backup restored. Opening the copied profile.");
   const restoredPage = await openProfile(picker, restored);
   await checkPdf(restoredPage);
   await close();
@@ -162,7 +175,7 @@ async function smoke() {
   assert.deepEqual(await ledger(second), expectedLedger);
   console.log("Offline backup restore created a distinct profile with identical synthetic ledger rows and PDF bytes.");
 
-  installVersion("0.0.2");
+  await installVersion("0.0.2");
   const afterUpgrade = await start("0.0.2");
   await dashboard(afterUpgrade, restored);
   assert.deepEqual(await readRegistry(), before);
@@ -175,4 +188,5 @@ async function smoke() {
   console.log("The second installer upgraded in place and preserved both profile IDs, all ledger rows, and both PDFs.");
 }
 
-smoke().catch((error) => { console.error(error); process.exitCode = 1; }).finally(close);
+const watchdog = setTimeout(() => { console.error("Windows test did not finish in time."); process.exit(1); }, 390_000);
+smoke().catch((error) => { console.error(error); process.exitCode = 1; }).finally(close).finally(() => clearTimeout(watchdog));
