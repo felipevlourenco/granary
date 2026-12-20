@@ -34,10 +34,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           pnpm test
       - name: Build unsigned installer versions
-        run: |
-          choco install innosetup --version=6.4.3 --yes --no-progress
-          if ($LASTEXITCODE -notin 0, 1641, 3010) { exit $LASTEXITCODE }
-          ./desktop/windows/build-test.ps1
+        run: ./desktop/windows/build-test.ps1
       - name: Verify offline install, restore, and in-place upgrade
         run: ./desktop/windows/smoke.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

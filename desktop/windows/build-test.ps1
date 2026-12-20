@@ -4,8 +4,14 @@ Set-Location $root
 
 $installers = Join-Path $root 'out/windows-test-installers'
 New-Item -ItemType Directory -Force $installers | Out-Null
-$compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
-if (!(Test-Path $compiler)) { throw 'Inno Setup 6 is required' }
+$compiler = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+if (!$compiler) {
+    $compiler = @(${env:ProgramFiles(x86)}, $env:ProgramFiles) |
+        ForEach-Object { Join-Path $_ 'Inno Setup 6/ISCC.exe' } |
+        Where-Object { Test-Path $_ } |
+        Select-Object -First 1
+}
+if (!$compiler) { throw 'Inno Setup 6 is required' }
 $metadata = Join-Path $root 'package.json'
 $original = [System.IO.File]::ReadAllText($metadata)
 $encoding = [System.Text.UTF8Encoding]::new($false)
