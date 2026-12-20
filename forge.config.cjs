@@ -18,7 +18,9 @@ module.exports = {
         optionsForFile: () => ({ hardenedRuntime: true }),
       },
     }),
-    icon: join(__dirname, "app", "Granary.icns"),
+    icon: process.platform === "win32"
+      ? join(__dirname, "desktop", "windows", "Granary.ico")
+      : join(__dirname, "app", "Granary.icns"),
     appBundleId: "com.felipevlourenco.granary",
     // Keep Next's runtime and PGlite's WASM/data on the real filesystem.
     asar: false,
@@ -29,7 +31,8 @@ module.exports = {
       /^\/\.desktop\/export-granaflow\.cjs$/,
       /^\/\.next\/(?:cache|dev|diagnostics|types)(?:\/|$)/,
       /^\/drizzle\/meta\/(?!_journal\.json$)/,
-      /^\/desktop\/(?:(?:db-runtime|profile-upgrade)\.ts|make-dmg\.sh)$/,
+      /^\/desktop\/(?:(?:db-runtime|profile-upgrade)\.ts|build-next\.cjs|make-dmg\.sh)$/,
+    /^\/desktop\/windows(?:\/|$)/,
       /^\/(?:\.env[^/]*|forge\.config\.cjs|next\.config\.ts|eslint\.config\.mjs|vitest\.config\.mts|pnpm-(?:lock|workspace)\.yaml|tsconfig\.[^/]+|next-env\.d\.ts)$/,
     ],
   },

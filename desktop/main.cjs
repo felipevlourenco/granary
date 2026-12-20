@@ -26,6 +26,12 @@ if (customUserData) {
   app.setPath("userData", directory);
 }
 const root = join(app.getPath("userData"), "granary");
+// Windows resolves Winsock service providers using SystemRoot. Keep the rest of the child environment narrow.
+const utilityEnv = {
+  NODE_ENV: "production",
+  NEXT_TELEMETRY_DISABLED: "1",
+  ...(process.platform === "win32" && process.env.SystemRoot && { SystemRoot: process.env.SystemRoot }),
+};
 
 let registry;
 let picker;
@@ -42,7 +48,7 @@ function startUtility(profile, importDirectory) {
   const capability = randomBytes(32).toString("base64url");
   const child = utilityProcess.fork(join(__dirname, "server.cjs"), [], {
     serviceName: "Granary local server",
-    env: { NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1" },
+    env: utilityEnv,
   });
   const exited = new Promise((resolve) => child.once("exit", resolve));
   let timeout;
@@ -296,7 +302,7 @@ async function restoreProfile(name) {
     staging = await mkdtemp(join(dirname(finalDirectory), ".restore-"));
     const child = utilityProcess.fork(join(__dirname, "restore.cjs"), [], {
       serviceName: "Granary profile restore",
-      env: { NODE_ENV: "production" },
+      env: utilityEnv,
     });
     const exited = new Promise((resolve) => child.once("exit", resolve));
     let response;

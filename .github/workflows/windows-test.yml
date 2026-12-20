@@ -1,0 +1,49 @@
+name: Windows x64 test build
+
+on:
+  push:
+    branches: [codex/windows-x64-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-x64-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - name: Install dependencies and run Windows tests
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm lint
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm typecheck
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm test
+      - name: Build unsigned installer versions
+        run: ./desktop/windows/build-test.ps1
+      - name: Verify offline install, restore, and in-place upgrade
+        timeout-minutes: 8
+        env:
+          DEBUG: pw:browser
+          ELECTRON_ENABLE_LOGGING: '1'
+        run: ./desktop/windows/smoke.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: granary-windows-x64-unsigned-test
+          path: out/windows-test-installers/Granary-Windows-x64-test-*.exe
+          if-no-files-found: error
+          retention-days: 7

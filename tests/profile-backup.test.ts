@@ -46,7 +46,7 @@ test("a local backup restores ledger IDs, reminders, and PDF bytes under a fresh
     // Incomplete uploads are transient and stay in the original profile.
     expect(await initUpload(db, userId, data, limits)).toMatchObject({ ok: true, state: "pending" });
     await profile.backup(backup);
-    expect((await stat(backup)).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect((await stat(backup)).mode & 0o777).toBe(0o600);
     const saved = await readFile(backup);
     expect(saved.includes(Buffer.from(userId))).toBe(false);
     const [object] = await storage.list("ready/");
