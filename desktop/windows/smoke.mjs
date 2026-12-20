@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 
@@ -114,17 +114,24 @@ async function smoke() {
   assert.equal(process.platform, "win32");
   assert.equal(process.arch, "x64");
   installVersion("0.0.1");
+  const serverFile = join(bundle, "desktop", "server.cjs");
+  const server = await readFile(serverFile, "utf8");
+  const log = 'console.error("Granary server could not start:", error.name);';
+  assert.ok(server.includes(log));
+  await writeFile(serverFile, server.replace(log, 'console.error("Synthetic startup diagnostic:", error);'));
   const fresh = await start("0.0.1");
   await fresh.waitForURL("granary-profile://picker/index.html");
   console.log("The installed x64 app opened a fresh profile picker.");
   assert.equal((await fresh.evaluate(() => window.profiles.list())).profiles.length, 0);
   await fresh.locator("#name").fill(original);
   await fresh.locator("#mode").selectOption("demo");
-  const [firstPage] = await Promise.all([
+  const failureText = fresh.getByText("Granary could not open this profile. Try opening it again.", { exact: true });
+  const firstProfileFailed = failureText.waitFor({ timeout: 90_000 }).then(() => { throw new Error("The fresh profile could not start"); });
+  const [firstPage] = await Promise.race([firstProfileFailed, Promise.all([
     app.waitForEvent("window", { timeout: 90_000 }),
     fresh.waitForEvent("close", { timeout: 90_000 }),
     fresh.locator("#create button").click(),
-  ]).catch(async (error) => {
+  ])]).catch(async (error) => {
     if (!fresh.isClosed()) console.error("Profile picker status:", await fresh.locator("#status").textContent());
     console.error("Electron windows:", await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows().map((window) => ({ visible: window.isVisible(), url: window.webContents.getURL() })),
