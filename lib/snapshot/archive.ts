@@ -1,10 +1,10 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
-import { constants } from "node:fs";
 import { type FileHandle, open, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { documentLimits } from "../domain/documents";
 import { pdfRefusal } from "../domain/pdf-check";
+import { openRegularFile } from "../storage/local-files";
 
 const magic = Buffer.from("GRANARY-BACKUP-1\n");
 const headerBytes = magic.length + 4 + 32;
@@ -87,7 +87,7 @@ export async function readArchive<T, R>(
   decode: (manifest: unknown) => T,
   restore: (manifest: T, readPdf: (file: BackupFile) => Promise<Buffer>) => Promise<R>,
 ) {
-  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  const handle = await openRegularFile(path);
   try {
     const info = await handle.stat();
     if (!info.isFile() || info.size < headerBytes || info.size > headerBytes + maxManifest + limits.quotaBytes) {

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, readdir, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
+import { flushDirectory, openRegularFile } from "./local-files";
 import type { ObjectStorage, StoredObject } from "./types";
 
 const uuid = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
@@ -12,11 +13,6 @@ const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "E
 async function directory(path: string) {
   const entry = await lstat(path);
   if (!entry.isDirectory() || entry.isSymbolicLink()) throw new Error("Unsafe document directory");
-}
-
-async function syncDirectory(path: string) {
-  const handle = await open(path, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
-  try { await handle.sync(); } finally { await handle.close(); }
 }
 
 export class DiskStorage implements ObjectStorage {
@@ -62,7 +58,7 @@ export class DiskStorage implements ObjectStorage {
 
   async read(key: string, maxBytes: number) {
     const { file } = await this.resolve(key);
-    const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    const handle = await openRegularFile(file)
       .catch((error) => { if (missing(error) || error.code === "ELOOP") return null; throw error; });
     if (!handle) return null;
     try {
@@ -83,14 +79,14 @@ export class DiskStorage implements ObjectStorage {
   async put(key: string, bytes: Uint8Array) {
     const { folder, file } = await this.resolve(key);
     const staging = join(folder, `.${randomUUID()}.tmp`);
-    const handle = await open(staging, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
+    const handle = await open(staging, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
     try {
       try {
         await handle.writeFile(bytes);
         await handle.sync();
       } finally { await handle.close(); }
       await rename(staging, file);
-      await syncDirectory(folder);
+      await flushDirectory(folder);
     } finally {
       await unlink(staging).catch((error) => { if (!missing(error)) throw error; });
     }
@@ -99,7 +95,7 @@ export class DiskStorage implements ObjectStorage {
   async delete(key: string) {
     const { folder, file } = await this.resolve(key);
     try { await unlink(file); } catch (error) { if (missing(error)) return; throw error; }
-    await syncDirectory(folder);
+    await flushDirectory(folder);
   }
 
   async list(prefix: "pending/" | "ready/"): Promise<StoredObject[]> {

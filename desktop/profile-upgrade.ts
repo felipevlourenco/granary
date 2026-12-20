@@ -1,8 +1,9 @@
 import { constants } from "node:fs";
-import { cp, lstat, open, readdir, rename, rm } from "node:fs/promises";
+import { cp, lstat, readdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import { readMigrationFiles } from "drizzle-orm/migrator";
+import { flushDirectory, openRegularFile } from "../lib/storage/local-files";
 
 function upgradePaths(dataDir: string) {
   const profile = dirname(dataDir);
@@ -23,8 +24,8 @@ async function entryAt(path: string) {
   }
 }
 
-async function flush(path: string) {
-  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+async function flushFile(path: string) {
+  const handle = await openRegularFile(path);
   try { await handle.sync(); } finally { await handle.close(); }
 }
 
@@ -32,10 +33,10 @@ async function flushProfile(path: string) {
   for (const entry of await readdir(path, { withFileTypes: true })) {
     const child = join(path, entry.name);
     if (entry.isDirectory()) await flushProfile(child);
-    else if (entry.isFile()) await flush(child);
+    else if (entry.isFile()) await flushFile(child);
     else throw new Error("Unsafe entry in a staged profile");
   }
-  await flush(path);
+  await flushDirectory(path);
 }
 
 export class ProfileUpgradeError extends Error {
@@ -51,7 +52,7 @@ export async function recoverProfileUpgrade(dataDir: string) {
   const { profile, parent, staged, original } = upgradePaths(dataDir);
   if (!(await entryAt(profile)) && (await entryAt(original))?.isDirectory()) {
     await rename(original, profile);
-    await flush(parent);
+    await flushDirectory(parent);
   }
   await rm(staged, { recursive: true, force: true });
   if (await entryAt(profile)) await rm(original, { recursive: true, force: true });
@@ -91,7 +92,7 @@ export async function upgradeProfile(dataDir: string, prepare: (stagedDataDir: s
     await flushProfile(staged);
     await rm(checkpoint, { recursive: true, force: true });
     await rename(staged, checkpoint);
-    await flush(parent);
+    await flushDirectory(parent);
 
     await copyProfile(checkpoint, staged);
     await prepare(join(staged, basename(dataDir)));
@@ -99,11 +100,11 @@ export async function upgradeProfile(dataDir: string, prepare: (stagedDataDir: s
 
     await rename(profile, original);
     try {
-      await flush(parent);
+      await flushDirectory(parent);
       await rename(staged, profile);
     } catch (error) {
       await rename(original, profile);
-      await flush(parent);
+      await flushDirectory(parent);
       throw error;
     }
   } catch (cause) {
@@ -112,6 +113,6 @@ export async function upgradeProfile(dataDir: string, prepare: (stagedDataDir: s
   } finally {
     await rm(staged, { recursive: true, force: true }).catch(() => {});
   }
-  await flush(parent);
+  await flushDirectory(parent);
   await rm(original, { recursive: true, force: true }).catch(() => {});
 }

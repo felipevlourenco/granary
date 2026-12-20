@@ -47,7 +47,7 @@ test("PDF bytes, links, and reminder reads persist in the active profile", async
     const [ready] = await storage.list("ready/");
     const path = join(root, first.id, "documents", ready.key);
     expect(await readFile(path)).toEqual(bytes);
-    expect((await stat(path)).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect((await stat(path)).mode & 0o777).toBe(0o600);
 
     const transactions = await getMonthTransactions(db, userId, january.getFullYear(), "jan");
     const payment = transactions.find((row) => row.description === "Mercado da semana")!;

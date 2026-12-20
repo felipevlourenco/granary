@@ -1,0 +1,165 @@
+const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
+const { createHash, randomUUID } = require("node:crypto");
+const { readFile } = require("node:fs/promises");
+const { join } = require("node:path");
+const { _electron } = require(process.env.GRANARY_SMOKE_PLAYWRIGHT);
+
+const stage = process.env.GRANARY_SMOKE_STAGE;
+const install = join(stage, "Installed app");
+const userData = join(stage, "Disposable profiles");
+const root = join(userData, "granary");
+const bundle = join(install, "resources", "app");
+const archive = join(stage, "Synthetic copy.granarybackup");
+const original = "Synthetic Windows first profile";
+const restored = "Restored Windows profile";
+const marker = "Synthetic Windows receipt transaction";
+const document = randomUUID();
+const storageKey = randomUUID();
+const pdf = Buffer.from("%PDF-1.7\nSynthetic Windows receipt\nstartxref\n9\n%%EOF\n");
+const installers = process.argv[2];
+
+let app;
+const readRegistry = async () => JSON.parse(await readFile(join(root, "profiles.json"), "utf8"));
+
+function installVersion(version) {
+  execFileSync(join(installers, `Granary-Windows-x64-test-${version}.exe`), [
+    "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-",
+    `/DIR=${install}`, `/LOG=${join(stage, `install-${version}.log`)}`,
+  ], { timeout: 240_000 });
+}
+
+async function start(version) {
+  app = await _electron.launch({
+    executablePath: join(install, "Granary.exe"),
+    args: [`--user-data-dir=${userData}`],
+    timeout: 90_000,
+  });
+  const actual = await app.evaluate(({ app: electron }) => ({
+    data: electron.getPath("userData"), version: electron.getVersion(), arch: process.arch,
+  }));
+  assert.deepEqual(actual, { data: userData, version, arch: "x64" });
+  return app.firstWindow();
+}
+
+async function close() {
+  const running = app;
+  app = undefined;
+  await running?.close();
+}
+
+async function dashboard(page, name) {
+  await page.waitForURL(/^http:\/\/127\.0\.0\.1:/, { timeout: 45_000 });
+  await page.locator(".dashboard-row").first().waitFor({ timeout: 45_000 });
+  assert.equal((await page.evaluate(() => window.granary.profile())).name, name);
+}
+
+async function manage(page) {
+  const [picker, result] = await Promise.all([
+    app.waitForEvent("window"),
+    page.evaluate(() => window.granary.manageProfiles()),
+  ]);
+  assert.equal(result.ok, true);
+  await picker.waitForURL("granary-profile://picker/index.html");
+  return picker;
+}
+
+async function openProfile(picker, name) {
+  const open = picker.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Open|Abrir)$/ });
+  const [page] = await Promise.all([app.waitForEvent("window"), open.click()]);
+  await dashboard(page, name);
+  return page;
+}
+
+async function checkPdf(page, expected = pdf) {
+  const result = await page.evaluate(async (id) => {
+    const response = await fetch(`/api/documents/${id}/content`);
+    return { status: response.status, bytes: Array.from(new Uint8Array(await response.arrayBuffer())) };
+  }, document);
+  assert.equal(result.status, 200);
+  assert.deepEqual(Buffer.from(result.bytes), expected);
+}
+
+async function withProfile(profile, action) {
+  const { openLocalProfile } = require(join(bundle, ".desktop", "db-runtime.cjs"));
+  const runtime = await openLocalProfile(join(root, "profiles", profile.id, "db"), join(bundle, "drizzle"), profile);
+  try { return await action(runtime); }
+  finally { await runtime.close(); }
+}
+
+function ledger(profile) {
+  return withProfile(profile, async ({ db, userId }) => (await db.$client.query(
+    "SELECT id, date, description, amount_cents, category_id, payment_method_code FROM transactions WHERE user_id = $1 ORDER BY id",
+    [userId],
+  )).rows);
+}
+
+async function smoke() {
+  assert.equal(process.platform, "win32");
+  assert.equal(process.arch, "x64");
+  installVersion("0.0.1");
+  const fresh = await start("0.0.1");
+  await fresh.waitForURL("granary-profile://picker/index.html");
+  assert.equal((await fresh.evaluate(() => window.profiles.list())).profiles.length, 0);
+  await fresh.locator("#name").fill(original);
+  await fresh.locator("#mode").selectOption("demo");
+  const [firstPage] = await Promise.all([app.waitForEvent("window"), fresh.locator("#create button").click()]);
+  await dashboard(firstPage, original);
+  await close();
+  const first = (await readRegistry()).profiles[0];
+  console.log("The x64 installer opened a fresh picker and rendered a synthetic dashboard with non-loopback traffic blocked.");
+
+  await withProfile(first, async ({ db, storage, userId }) => {
+    await db.$client.query(
+      "UPDATE transactions SET description = $1 WHERE id = (SELECT min(id) FROM transactions WHERE user_id = $2)",
+      [marker, userId],
+    );
+    await storage.put("ready/" + storageKey, pdf);
+    await db.$client.query(
+      "INSERT INTO documents (id, user_id, storage_key, filename, byte_size, sha256, state) VALUES ($1, $2, $3, $4, $5, $6, 'ready')",
+      [document, userId, storageKey, "synthetic.pdf", pdf.length, createHash("sha256").update(pdf).digest("hex")],
+    );
+  });
+  const expectedLedger = await ledger(first);
+  assert.ok(expectedLedger.some(({ description }) => description === marker));
+
+  const reopened = await start("0.0.1");
+  await dashboard(reopened, original);
+  await checkPdf(reopened);
+  // Supply only file selections. Backup/restore run through the app's normal IPC and utilities.
+  await app.evaluate(({ dialog }, path) => {
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
+  }, archive);
+  const backup = await reopened.evaluate(() => window.granary.saveBackup());
+  assert.equal(backup.ok, true);
+  const picker = await manage(reopened);
+  await picker.locator("#name").fill(restored);
+  await picker.locator("#mode").selectOption("backup");
+  await picker.locator("#create button").click();
+  await picker.locator("li").filter({ hasText: restored }).waitFor({ timeout: 90_000 });
+  const restoredPage = await openProfile(picker, restored);
+  await checkPdf(restoredPage);
+  await close();
+  const before = await readRegistry();
+  assert.equal(before.profiles.length, 2);
+  const second = before.profiles.find(({ name }) => name === restored);
+  assert.notEqual(first.id, second.id);
+  assert.deepEqual(await ledger(first), expectedLedger);
+  assert.deepEqual(await ledger(second), expectedLedger);
+  console.log("Offline backup restore created a distinct profile with identical synthetic ledger rows and PDF bytes.");
+
+  installVersion("0.0.2");
+  const afterUpgrade = await start("0.0.2");
+  await dashboard(afterUpgrade, restored);
+  assert.deepEqual(await readRegistry(), before);
+  await checkPdf(afterUpgrade);
+  const originalAfterUpgrade = await openProfile(await manage(afterUpgrade), original);
+  await checkPdf(originalAfterUpgrade);
+  await close();
+  assert.deepEqual(await ledger(first), expectedLedger);
+  assert.deepEqual(await ledger(second), expectedLedger);
+  console.log("The second installer upgraded in place and preserved both profile IDs, all ledger rows, and both PDFs.");
+}
+
+smoke().catch((error) => { console.error(error); process.exitCode = 1; }).finally(close);
