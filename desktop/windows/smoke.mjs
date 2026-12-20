@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 
@@ -25,15 +25,12 @@ const installers = process.argv[2];
 let app;
 const readRegistry = async () => JSON.parse(await readFile(join(root, "profiles.json"), "utf8"));
 
-async function installVersion(version) {
+function installVersion(version) {
   console.log("Installing test version", version);
   execFileSync(join(installers, `Granary-Windows-x64-test-${version}.exe`), [
     "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-",
     `/DIR=${install}`, `/LOG=${join(stage, `install-${version}.log`)}`,
   ], { timeout: 180_000 });
-  const mainPath = join(bundle, "desktop", "main.cjs");
-  const main = await readFile(mainPath, "utf8");
-  await writeFile(mainPath, main.replaceAll('env: { NODE_ENV: "production"', 'env: { SystemRoot: process.env.SystemRoot, NODE_ENV: "production"'));
   console.log("Installed test version", version);
 }
 
@@ -109,7 +106,7 @@ function ledger(profile) {
 async function smoke() {
   assert.equal(process.platform, "win32");
   assert.equal(process.arch, "x64");
-  await installVersion("0.0.1");
+  installVersion("0.0.1");
   const fresh = await start("0.0.1");
   await fresh.waitForURL("granary-profile://picker/index.html");
   console.log("The installed x64 app opened a fresh profile picker.");
@@ -175,7 +172,7 @@ async function smoke() {
   assert.deepEqual(await ledger(second), expectedLedger);
   console.log("Offline backup restore created a distinct profile with identical synthetic ledger rows and PDF bytes.");
 
-  await installVersion("0.0.2");
+  installVersion("0.0.2");
   const afterUpgrade = await start("0.0.2");
   await dashboard(afterUpgrade, restored);
   assert.deepEqual(await readRegistry(), before);
