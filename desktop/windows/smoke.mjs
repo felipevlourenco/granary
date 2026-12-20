@@ -1,8 +1,11 @@
-const assert = require("node:assert/strict");
-const { execFileSync } = require("node:child_process");
-const { createHash, randomUUID } = require("node:crypto");
-const { readFile } = require("node:fs/promises");
-const { join } = require("node:path");
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 const { _electron } = require(process.env.GRANARY_SMOKE_PLAYWRIGHT);
 
 const stage = process.env.GRANARY_SMOKE_STAGE;

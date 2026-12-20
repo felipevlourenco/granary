@@ -22,7 +22,7 @@ try {
             '0.0.0.0-126.255.255.255', '128.0.0.0-255.255.255.255', '::2-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff'
         ) | Out-Null
     }
-    node (Join-Path $PSScriptRoot 'smoke.cjs') $installerDir
+    node (Join-Path $PSScriptRoot 'smoke.mjs') $installerDir
     if ($LASTEXITCODE) { throw 'Offline installer smoke test failed' }
 } finally {
     Get-NetFirewallRule -DisplayName $firewall -ErrorAction SilentlyContinue | Remove-NetFirewallRule
