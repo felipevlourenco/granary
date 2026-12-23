@@ -16,7 +16,85 @@
   clip-path: inset(50%);
 }
 
+/* TX-V06: the list card's toolbar, above the rows: the card chips under their "Cartão" label and, from 900px, the edit hint at the far end. */
+.transactions__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.transactions__filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.transactions__filter-label,
+.transactions__hint {
+  margin: 0;
+  font: var(--tintora-font-caption);
+  color: var(--tintora-text-on-card-muted);
+}
+
+.transactions__hint {
+  margin-inline-start: auto;
+}
+
+/* TX-V05: the kind filter, first in the toolbar: a 40px segmented track (34px chips + its 3px padding, room for a chip's 2px focus ring) that
+   scrolls sideways where it does not fit (a phone): the track itself is the scroll box, so QueryChips brings the picked chip to the middle. */
+.transactions__type {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+
+  .query-chips {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .query-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Four classes: the Budget's segmented chip (30px) is three. */
+  &.segmented .query-chips .tintora-chip {
+    height: 34px;
+    flex: none;
+    gap: 6px;
+    white-space: nowrap;
+  }
+}
+
+.transactions__type-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8; /* 4.2:1 at 0.7 */
+}
+
+/* Tintora's selected chip is white, which hides on the cream card: here the pick is ink, as the type filter's is. */
+.transactions__toolbar .query-chips .tintora-chip[aria-pressed="true"] {
+  background: var(--tintora-color-ink);
+  color: var(--tintora-surface-card);
+}
+
+/* TX-V10: nothing to list. Tintora's muted text and fill follow the page's theme: the card stays light, so they are the card's. */
+.transactions__empty {
+  padding-block: 40px 48px;
+  color: var(--tintora-color-ink);
+  --tintora-text-muted: var(--tintora-text-on-card-muted);
+  --tintora-fill-subtle: var(--tintora-chip-bg);
+
+  .tintora-empty-state__description {
+    max-width: 44ch;
+  }
+}
+
 .transactions__matches {
+  margin: 0;
+  color: var(--tintora-text-on-card-muted);
+}
+
+.transactions__closed {
   margin: 0;
   color: var(--tintora-text-on-card-muted);
 }
@@ -43,7 +121,7 @@
   font-weight: 700;
 }
 
-/* Under a card purchase's amount: its parcelas chip and bill months, editable like the rest. */
+/* The note line under an amount: a card purchase's parcelas and bills (editable like the rest), or a transfer's two accounts. */
 .transactions__bills {
   display: block;
   margin-block-start: 4px;
@@ -57,25 +135,48 @@
   text-align: end;
 }
 
-/* T189: the paperclip sits before the trash, level with it. */
-.transactions__actions .tintora-attachment-indicator,
-.transactions__actions .tintora-icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  vertical-align: middle;
-}
-
-.transactions__actions .tintora-attachment-indicator {
-  margin-inline-end: 4px;
-}
-
-/* Keep row actions quiet next to the editable values. */
-.transactions__actions .tintora-icon-button {
-  --tintora-button-fg: var(--tintora-text-muted);
+/* TX-V09: the row's buttons are 30px quiet circles (44px on a phone, below), the paperclip before the trash and level with it.
+   Child selectors: the cell also holds the paperclip's popover and dialog. More classes than Tintora's own size rules, which may load after. */
+.transactions__actions > .tintora-button.tintora-icon-button,
+.transactions__actions > .tintora-popover-root > .tintora-button.tintora-attachment-indicator {
+  --tintora-button-height: 30px;
+  --tintora-button-border-radius: var(--tintora-radius-pill);
+  --tintora-button-fg: var(--tintora-text-on-card-muted);
+  --tintora-button-fg-hover: var(--tintora-color-ink);
   --tintora-button-bg: transparent;
   --tintora-button-bg-hover: var(--tintora-chip-bg);
   --tintora-button-bg-pressed: var(--tintora-chip-bg-hover);
+  --tintora-attachment-height: 30px;
+  display: inline-flex;
+  margin-block: 0; /* Tintora pulls its small paperclip into a line of text */
+  vertical-align: middle;
+}
+
+.transactions__actions > .tintora-popover-root > .tintora-button.tintora-attachment-indicator {
+  margin-inline-end: 2px; /* on the button: the popover's wrapper is display: contents */
+
+  /* Tinted when there is a PDF; faint where one can be added (still 3:1 on the card, so it is findable). */
+  &[data-attached] {
+    --tintora-button-fg: var(--accent-ink); /* the count: 3.9:1 in accent-deep */
+    --tintora-button-fg-hover: var(--tintora-color-accent-deep-pressed);
+    --tintora-button-bg: var(--tintora-tint-accent);
+    --tintora-button-bg-hover: var(--tintora-tint-accent);
+  }
+
+  &:not([data-attached]) {
+    --tintora-button-fg: color-mix(in srgb, var(--tintora-text-on-card-muted) 70%, transparent);
+  }
+}
+
+/* A closed month's trash is a padlock, in the trash's place. */
+.transactions__locked {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  vertical-align: middle;
+  color: var(--tintora-text-on-card-muted);
 }
 
 /* No background of their own: Tintora lights a hovered row up cell by cell, and a tap on a phone leaves it so. Where a pointer hovers, the whole row
@@ -139,10 +240,6 @@
 }
 
 @include from-tablet {
-  .transactions__table {
-    min-width: 760px;
-  }
-
   .tintora-table.transactions__table,
   .transactions__table > tbody,
   .transactions__table > tfoot,
@@ -152,7 +249,10 @@
 
   .transactions__table > tbody > tr[data-kind] {
     display: grid;
-    grid-template-columns: 10px 5.5rem minmax(0, 1fr) 7.5rem 10rem 5.5rem;
+    /* Meio and Valor shrink towards 768px, so the row fits a tablet's card; from 900px they are 7.5rem and 12.5rem (a transfer's two accounts on one line). */
+    grid-template-columns:
+      10px 5.5rem minmax(0, 1fr) clamp(3.5rem, calc(3.5rem + (100vw - 768px) / 2), 7.5rem) clamp(8.5rem, calc(8.5rem + (100vw - 768px) / 2), 12.5rem)
+      4.5rem;
     grid-template-areas:
       "square date description method amount actions"
       "square date category method amount actions";
@@ -221,11 +321,11 @@
    Flex, not a grid: the second line takes the whole width, under the amount and the actions too, and what is long wraps inside its own value. */
 @include below-tablet {
   .tintora-table.transactions__table {
-    --transactions-actions: 48px; /* the trash (a large icon button); the paperclip, 44px, makes it 92 */
+    --transactions-actions: 44px; /* the trash; the paperclip, 44px and its 2px gap, makes it 90 */
   }
 
   .tintora-table.transactions--documents {
-    --transactions-actions: 92px;
+    --transactions-actions: 90px;
   }
 
   .tintora-table.transactions__table,
@@ -314,11 +414,16 @@
     margin-block: -6px;
   }
 
-  /* Tintora sizes the paperclip's width by its small variant (24px), its label being text, not an aria-label: 44px here, like the trash. */
-  .transactions__actions .tintora-attachment-indicator {
-    min-width: 44px;
-    margin-inline-end: 0;
-    justify-content: center;
+  /* 44px targets (the global phone rule already gives the trash its 44). */
+  .transactions__actions > .tintora-button.tintora-icon-button,
+  .transactions__actions > .tintora-popover-root > .tintora-button.tintora-attachment-indicator {
+    --tintora-button-height: 44px;
+    --tintora-attachment-height: 44px;
+  }
+
+  .transactions__locked {
+    width: 44px;
+    height: 44px;
   }
 
   /* Meio's editor grows to the left of the cell, and its spinner goes before the value, like Valor's. */

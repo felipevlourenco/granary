@@ -122,23 +122,47 @@
   grid-column: 1 / -1;
 }
 
-/* Lançamentos filtered by a card (T40): its bill for the month, above the table. */
+/* Lançamentos filtered by a card (T40): its bill for the month as a tinted band, in the card's toolbar. Title and detail on the left, the
+   total and the pay button on the right; on a phone they wrap, and the button takes the line when it does not fit beside the total. */
 .bill-banner {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px 24px;
   margin: 0;
-  padding: 12px 16px;
-  border-radius: var(--r-surface);
-  background: var(--tintora-chip-bg);
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--tintora-tint-accent);
+  color: var(--tintora-color-ink);
 }
 
 .bill-banner__text {
-  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
+.bill-banner__title {
+  margin: 0;
+  font: var(--tintora-font-heading);
+}
+
+.bill-banner__detail {
+  margin: 4px 0 0;
+  font: var(--tintora-font-caption);
+}
+
+.bill-banner__total {
+  margin: 0;
+  font: var(--tintora-font-stat-value);
+  letter-spacing: var(--tintora-tracking-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+@include below-tablet {
+  .bill-banner > .tintora-button {
+    flex: 1 1 auto;
+  }
+}
 
 /* The title card above the bills: a header row only, like the other pages' cards. */
 .section-card.cards-title {

@@ -11,7 +11,7 @@ import type { BudgetYearLine } from "@/lib/domain/budget";
 import { heatPercent } from "@/lib/domain/heat";
 import { creditPending, PACE_FROM_DAY, paceStatus } from "@/lib/domain/pace";
 import { MONTH_KEYS } from "@/lib/domain/reference-month";
-import { formatAmountInput, monthAbbr, monthInText, monthLabel } from "@/lib/format";
+import { formatAmountInput, formatEuro, monthAbbr, monthInText, monthLabel } from "@/lib/format";
 import { parseAmountCents } from "@/lib/schemas/transaction.schema";
 import { CellMenu, NOTE_WIDTH, NoteEditor } from "./cell-note";
 import { gridTarget, type Move, moveCursor } from "./grid-cursor";
@@ -299,12 +299,13 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
     const planned = sum(set.map((l) => cents(l, m)));
     const elapsed = today.day / today.days;
     const status = paceStatus(
-      set.map((l) => ({ previsto: months(l), real: real[l.categoryId] ?? Array<number>(12).fill(0) })),
+      set.map((l) => ({ previsto: months(l), real: real[l.categoryId] ?? Array<number>(12).fill(0), paidOnce: l.paidOnce })),
       m,
       today.day < PACE_FROM_DAY ? null : elapsed,
     );
     const ratio = planned > 0 ? Math.min(Math.max(spent / planned, 0), 1) : spent > 0 ? 1 : 0;
-    const text = status === "over" ? "paceOver" : status === "ahead" ? "paceAhead" : spent === 0 ? "paceNothing" : "paceSpent";
+    const unspent = status === "unpaid" ? "paceUnpaid" : "paceNothing";
+    const text = status === "over" ? "paceOver" : status === "ahead" ? "paceAhead" : status === "paid" ? "pacePaid" : spent === 0 ? unspent : "paceSpent";
     // The bar's colour. A bill paid as every month ("fixed") is not a warning.
     const level = status === "over" ? "over" : status === "ahead" || (status === "ok" && ratio >= CLOSE_TO_PLAN) ? "close" : "spent";
     const bar = (
@@ -376,9 +377,15 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
   const status = locked || notice?.text !== t("editInPlanned") ? notice : undefined; // gone back in Previsto
   const [confirm, setConfirm] = useState<{ title: string; text: string; run: () => void; cell?: string } | null>(null);
 
-  // Saves `changes` in one action (all or none); each cell shows its new value at once.
-  const apply = (changes: Change[], done?: string, record = true) => {
+  // After a save of one cell before December: the offer to repeat it (BU-V12). Any other change closes it.
+  const [offer, setOffer] = useState<{ categoryId: number; month: number; cents: number; view: View }>();
+  const latest = useRef(0); // a save that ends after a newer change must not bring its offer back
+
+  // Saves `changes` in one action (all or none); each cell shows its new value at once. `offering`: a single cell the user just saved.
+  const apply = (changes: Change[], done?: string, record = true, offering?: Change) => {
     const before = changes.map((c) => ({ categoryId: c.categoryId, month: c.month, cents: valueOf(c.categoryId, c.month) }));
+    setOffer(undefined);
+    const mine = ++latest.current;
     startTransition(async () => {
       for (const change of changes) addPending(change);
       const result = await saveBudgetEntries(year, changes.map((c) => ({ ...c, month: c.month + 1 })));
@@ -386,16 +393,19 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
       if (record) history.current.push(before);
       setMessage(undefined);
       setNotice(done ? { text: done, saved: true } : undefined);
+      if (offering && offering.month < 11 && latest.current === mine) setOffer({ ...offering, view });
       onSaved(done ?? t("entrySaved"), changes.map(({ categoryId }) => categoryId));
     });
   };
 
   // A repeat or a paste: nothing to do when the values are already there, a question when it is big.
-  const request = (changes: Change[], title: string, text: string, done: string) => {
+  // `cell`: where focus returns to (the offer's button is gone by then).
+  const request = (changes: Change[], title: string, text: string, done: string, cell?: string) => {
     const changed = changes.filter((c) => valueOf(c.categoryId, c.month) !== c.cents);
-    if (changed.length === 0) return setNotice({ text: t("unchanged") });
-    if (changed.length > CONFIRM_ABOVE) setConfirm({ title, text: `${text} ${t("changes", { count: changed.length })}`, run: () => apply(changed, done) });
+    if (changed.length > CONFIRM_ABOVE) return setConfirm({ title, text: `${text} ${t("changes", { count: changed.length })}`, run: () => apply(changed, done), cell });
+    if (changed.length === 0) setNotice({ text: t("unchanged") });
     else apply(changed, done);
+    if (cell) refocus(cell);
   };
 
   // The cell menu or the note editor, floating by one cell.
@@ -485,14 +495,15 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
     return () => grid?.querySelector("[data-target]")?.removeAttribute("data-target"); // leaving the page
   }, []);
 
-  const repeat = (key: string) => {
+  // ⌘/Ctrl+R and the offer's button. `cell`: give focus back to it (the button was clicked).
+  const repeat = (key: string, cell?: string) => {
     const [categoryId, month] = key.split(":").map(Number);
     const line = lines.find((l) => l.categoryId === categoryId)!;
     const value = cents(line, month);
     const changes = MONTH_KEYS.flatMap((_, m) => (m > month ? [{ categoryId, month: m, cents: value }] : []));
     if (changes.length === 0) return setNotice({ text: t("lastMonth") });
     const words = { category: line.subgroup, value: show(value), month: monthInText(MONTH_KEYS[month], locale) };
-    request(changes, t("repeatTitle"), t("repeatText", words), t("repeated", words));
+    request(changes, t("repeatTitle"), t("repeatText", words), t("repeated", words), cell);
   };
 
   // A block copied from Numbers or Excel (tab-separated), from the selected cell, cut off at dez
@@ -660,7 +671,10 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
                               setEditing({ key, typed });
                             }}
                             onDone={() => setEditing((open) => (open?.key === key ? null : open))}
-                            onSave={(v) => apply([{ categoryId: line.categoryId, month: m, cents: v }])}
+                            onSave={(v) => {
+                              const change = { categoryId: line.categoryId, month: m, cents: v };
+                              apply([change], undefined, true, change);
+                            }}
                             onMove={(move) => gridTarget(body.current!, key, move)?.focus()}
                             onInvalid={() => setMessage(`${line.subgroup}, ${monthOf(m)}: ${t("amountFormat")}`)}
                             onNote={() => editNote(place)}
@@ -670,7 +684,7 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
                           floating !== null && keyOf(floating) === key,
                         )}
                         {view === "planned" && invoices?.counts[line.categoryId]?.[m] ? (
-                          <PlannedInvoiceCount count={invoices.counts[line.categoryId][m]} subject={`${line.subgroup}, ${monthOf(m)}`} onOpen={() => setInvoiceCell(place)} />
+                          <PlannedInvoiceCount count={invoices.counts[line.categoryId][m]} subject={`${line.subgroup}, ${monthOf(m)}`} onOpen={() => { cellButton(key)?.focus(); setInvoiceCell(place); }} />
                         ) : null}
                         {view === "real" && actual !== null && documentCounts?.[line.categoryId]?.[m] ? (
                           <ActualDocuments categoryId={line.categoryId} year={year} month={m + 1} monthKey={MONTH_KEYS[m]} count={documentCounts[line.categoryId][m]} subject={`${line.subgroup}, ${monthOf(m)}`} />
@@ -710,7 +724,42 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
   return (
     <div className="budget__year" data-view={view}>
       {message && <Alert status="error">{message}</Alert>}
-      {status && !message && <p role={status.saved ? undefined : "status"} className="year-status">{status.text}</p>}
+      {/* A saved notice is already announced by the card's own status, so it is only drawn here (no second live region). */}
+      {status && !message && (status.saved ? (
+        <div aria-hidden="true">
+          <Alert status="success">{status.text}</Alert>
+        </div>
+      ) : (
+        <Alert status="info">{status.text}</Alert>
+      ))}
+      {offer?.view === view && (
+        <div className="year-offer" role="status">
+          <p className="year-offer__text">
+            {t("offerSaved", { category: lines.find((l) => l.categoryId === offer.categoryId)!.subgroup, value: formatEuro(offer.cents, locale), month: monthAbbr(MONTH_KEYS[offer.month], locale) })}
+          </p>
+          <Button
+            variant="primary"
+            size="small"
+            onClick={() => {
+              const key = `${offer.categoryId}:${offer.month}`;
+              setOffer(undefined);
+              repeat(key, key);
+            }}
+          >
+            {t("repeatUntil", { to: monthAbbr("dez", locale) })}
+          </Button>
+          <Button
+            variant="secondary"
+            size="small"
+            onClick={() => {
+              refocus(`${offer.categoryId}:${offer.month}`);
+              setOffer(undefined);
+            }}
+          >
+            {t("onlyThis", { month: monthAbbr(MONTH_KEYS[offer.month], locale) })}
+          </Button>
+        </div>
+      )}
       <Table density="compact" className="year-grid" scrollLabel={t("yearScroll")}>
         <caption className="visually-hidden">{t(byView("yearCaption", "yearCaptionReal", "yearCaptionDiff"), { year: String(year) })}</caption>
         <thead>
@@ -777,11 +826,11 @@ export function BudgetYearGrid({ lines, year, closedMonths, currentMonth, view, 
               ...(noteAt(floating)
                 ? [
                     { label: t("editNote"), run: () => editNote(floating) },
-                    { label: t("deleteNote"), run: () => askDeleteNote(floating) },
+                    { label: t("deleteNote"), run: () => askDeleteNote(floating), destructive: true },
                   ]
                 : [{ label: t("addNote"), run: () => editNote(floating) }]),
               // Planning an invoice is not an edit of the value: it works on a locked view and a closed month too (it is documentary).
-              ...(invoices ? [{ label: invoiceWords("menu"), run: () => { const place = { categoryId: floating.categoryId, month: floating.month }; setFloating(null); setInvoiceCell(place); } }] : []),
+              ...(invoices ? [{ label: invoiceWords("menu"), run: () => { const place = { categoryId: floating.categoryId, month: floating.month }; cellButton(keyOf(place))?.focus(); setFloating(null); setInvoiceCell(place); } }] : []),
             ]
           }
           onClose={closeFloating}

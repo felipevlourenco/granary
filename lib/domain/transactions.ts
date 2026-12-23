@@ -35,7 +35,7 @@ export interface Option {
 }
 
 /** A category option, with the parts the table shows; an archived one is out of the pickers but still names old rows. */
-export type CategoryOption = Option & { group: string; groupId: number; subgroup: string; kind: CategoryRow["kind"]; archived: boolean };
+export type CategoryOption = Option & { group: string; groupId: number; subgroup: string; kind: CategoryRow["kind"]; archived: boolean; appOnly?: boolean }; // appOnly: the app writes it itself (a bill's payment)
 
 /**
  * A payment method option: its name, the balances it moves, from when its purchases go
@@ -114,12 +114,12 @@ export async function searchTransactions(db: Db, userId: UserId, query: string):
 /** Every category, "Grupo › Subgrupo", in plano de contas order. */
 export async function getCategoryOptions(db: Db, userId: UserId): Promise<CategoryOption[]> {
   const rows = await db
-    .select({ id: categories.id, groupId: categories.groupId, group: categoryGroups.name, subgroup: categories.name, kind: categories.kind, archivedAt: categories.archivedAt })
+    .select({ id: categories.id, groupId: categories.groupId, group: categoryGroups.name, subgroup: categories.name, kind: categories.kind, role: categories.role, archivedAt: categories.archivedAt })
     .from(categories)
     .innerJoin(categoryGroups, eq(categories.groupId, categoryGroups.id))
     .where(ownedBy(categories.userId, userId))
     .orderBy(asc(categoryGroups.sortOrder), asc(categories.sortOrder));
-  return rows.map((c) => ({ value: String(c.id), label: `${c.group} › ${c.subgroup}`, group: c.group, groupId: c.groupId, subgroup: c.subgroup, kind: c.kind, archived: c.archivedAt !== null }));
+  return rows.map((c) => ({ value: String(c.id), label: `${c.group} › ${c.subgroup}`, group: c.group, groupId: c.groupId, subgroup: c.subgroup, kind: c.kind, archived: c.archivedAt !== null, appOnly: c.role !== null }));
 }
 
 /** Every payment method, with the accounts it moves money out of and into. */

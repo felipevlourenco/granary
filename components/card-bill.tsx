@@ -162,7 +162,7 @@ function BillBar({ bill, currency, share, later, anchor }: { bill: CardBill; cur
 }
 
 /** "Registrar pagamento" and the pre-filled Novo lançamento it opens (T39); saving pays the bill. */
-export function PayBill({ payment, today, categories, methods }: { payment: BillPayment; today: string; categories: CategoryOption[]; methods: MethodOption[] }) {
+export function PayBill({ payment, today, categories, methods, size }: { payment: BillPayment; today: string; categories: CategoryOption[]; methods: MethodOption[]; size?: "small" | "medium" | "large" }) {
   const t = useTranslations("transactions");
   const [opened, setOpened] = useState(0); // a fresh form each opening
   const [paying, setPaying] = useState(false);
@@ -170,6 +170,7 @@ export function PayBill({ payment, today, categories, methods }: { payment: Bill
     <>
       <Button
         variant="primary"
+        size={size}
         data-tour="cards-pay-bill"
         onClick={() => {
           setOpened((n) => n + 1);
@@ -191,7 +192,7 @@ export function PayBill({ payment, today, categories, methods }: { payment: Bill
   );
 }
 
-/** Lançamentos filtered by a card (T40): that month's bill, its due month and state, and its payment once closed. */
+/** Lançamentos filtered by a card (T40): that month's bill as a tinted band: its title and detail (due month, state, paid date), total and, once closed and unpaid, Registrar pagamento. */
 export function BillBanner({ card, bill, month, today, payment, categories, methods }: {
   card: string;
   bill: (CardBill & { items: number; currency: Currency }) | null;
@@ -203,19 +204,17 @@ export function BillBanner({ card, bill, month, today, payment, categories, meth
 }) {
   const t = useTranslations("transactions");
   const locale = useLocale() as Locale;
-  if (!bill) return <p className="bill-banner card-bills__muted">{t("noBill", { card })}</p>;
+  if (!bill) return <p className="bill-banner bill-banner--none">{t("noBill", { card })}</p>;
   const state = bill.paidOn ? t("paidOn", { date: formatShortDate(bill.paidOn, locale) }) : bill.month < month ? t("closed") : t("open");
   const name = monthName(bill.month, locale);
   return (
     <section id={`fatura-${bill.id}`} className="bill-banner" aria-label={t("billTitle", { month: name })}>
-      <p className="bill-banner__text">
-        {t("billText", { month: name, card })} <strong>{formatMoney(bill.totalCents, bill.currency, locale)}</strong>
-        <span className="card-bills__muted">
-          {" "}
-          · {t("billDetail", { count: bill.items, month: dueMonthName(bill.month, locale), state })}
-        </span>
-      </p>
-      {payment && !bill.paidOn && bill.month < month && <PayBill payment={payment} today={today} categories={categories} methods={methods} />}
+      <div className="bill-banner__text">
+        <p className="bill-banner__title">{t("billText", { month: name, card })}</p>
+        <p className="bill-banner__detail">{t("billDetail", { count: bill.items, month: dueMonthName(bill.month, locale), state })}</p>
+      </div>
+      <p className="bill-banner__total">{formatMoney(bill.totalCents, bill.currency, locale)}</p>
+      {payment && !bill.paidOn && bill.month < month && <PayBill payment={payment} today={today} categories={categories} methods={methods} size="small" />}
     </section>
   );
 }

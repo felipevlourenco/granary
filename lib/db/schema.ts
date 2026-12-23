@@ -92,6 +92,7 @@ export const categories = pgTable(
     kind: text("kind", { enum: ["income", "expense", "transfer"] }).notNull(), // transfer = Saque (ADR-011)
     sortOrder: integer("sort_order").notNull(),
     role: text("role", { enum: ["card_bill_payment"] }), // an item the app writes itself: found by role, not by code
+    paidOnce: boolean("paid_once").notNull().default(false), // a monthly bill: "paid" or not, never "ahead" (domain/pace.ts)
     archivedAt: archivedAt(),
   },
   (t) => [

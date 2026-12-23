@@ -31,7 +31,12 @@ export const specs = tables.map((table) => {
   return { name, ownerScoped, columns, identities };
 });
 
-export const schemaHash = createHash("sha256").update(JSON.stringify(specs)).digest("hex");
+const hashSpecs = (layout: typeof specs) => createHash("sha256").update(JSON.stringify(layout)).digest("hex");
+const previousSpecs = specs.map((spec) => spec.name === "categories"
+  ? { ...spec, columns: spec.columns.filter((name) => name !== "paid_once") }
+  : spec);
+const previousSchemaHash = hashSpecs(previousSpecs);
+export const schemaHash = hashSpecs(specs);
 const tableData = z.object({
   count: z.number().int().nonnegative(),
   rows: z.string(),
@@ -39,7 +44,7 @@ const tableData = z.object({
 }).strict();
 
 export const manifestSchema = z.object({
-  schema: z.literal(schemaHash),
+  schema: z.literal([schemaHash, previousSchemaHash]),
   preferences: z.object({
     language: z.enum(["en", "pt-BR"]).nullable(),
     timeZone: z.string().max(100).nullable(),
@@ -153,12 +158,14 @@ async function ingestTable(tx: Transaction, spec: Spec, data: Manifest["tables"]
 /** Only a fresh, private staging database may receive the archive. Every archived owner reference is recreated locally. */
 export async function ingestProfileBackup(db: Database, storage: ObjectStorage, owner: UserId, name: string, path: string) {
   return readArchive(path, (data) => manifestSchema.parse(data), async (manifest, readPdf) => {
+    // Older archives use the original category projection and get the column's default on insert.
+    const archiveSpecs = manifest.schema === previousSchemaHash ? previousSpecs : specs;
     await db.transaction(async (tx) => {
       await tx.execute(sql`SET LOCAL TIME ZONE 'UTC'`);
       await tx.insert(schema.authUsers).values({
         id: owner, name, email: `${owner}@granary.invalid`, ...manifest.preferences,
       });
-      for (const [index, spec] of specs.entries()) await ingestTable(tx, spec, manifest.tables[index], owner);
+      for (const [index, spec] of archiveSpecs.entries()) await ingestTable(tx, spec, manifest.tables[index], owner);
       if (manifest.transfer) await verifyParity(tx, owner, manifest.transfer);
       const files = await filesFor(tx, owner);
       if (JSON.stringify(files) !== JSON.stringify(manifest.files)) throw new InvalidBackup("PDF inventory differs");

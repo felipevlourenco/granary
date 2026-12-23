@@ -68,7 +68,14 @@ export function Tour({ screen, steps }: { screen: TourScreen; steps: TourStep[] 
         for (let element = target; element; element = element.parentElement) {
           resize.observe(element);
         }
-        target?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (target) {
+          // A target cut by an edge goes to the middle: flush against it, its spot (and a phone's corner button) would be over
+          // it. Only one short enough to leave the card room there: a taller one stays flush, with the room on its other side.
+          const box = target.getBoundingClientRect();
+          const cut = box.top < PAD || box.bottom > window.innerHeight - PAD;
+          const short = window.innerHeight - box.height >= 2 * (PAD + GAP + 220);
+          target.scrollIntoView({ block: cut && short ? "center" : "nearest", inline: "nearest" });
+        }
       }
 
       const rect = target?.getBoundingClientRect() ?? null;

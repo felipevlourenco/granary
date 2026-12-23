@@ -9,6 +9,7 @@ import "./query-chips.scss";
 import type { Locale } from "@/i18n/locales";
 import { MONTH_KEYS, type MonthKey, stepMonth } from "@/lib/domain/reference-month";
 import { monthLabel } from "@/lib/format";
+import type { TransactionType } from "@/lib/domain/transaction-type";
 import { MonthLock } from "./month-lock";
 import { useQueryTransition } from "./use-query-transition";
 
@@ -16,7 +17,7 @@ interface QuerySelectProps {
   name: string; // the query parameter it sets
   label: string;
   value: string;
-  options: { value: string; label: ReactNode }[]; // a node only for QuerySelect (MonthSelector's padlock); the others print strings
+  options: { value: string; label: ReactNode }[]; // a node only for QuerySelect and QueryChips (the months' padlock); the others print strings
   keep?: Record<string, string>; // other parameters to carry over
 }
 
@@ -97,6 +98,14 @@ export function QueryChips({ name, label, value, options, keep = {} }: QuerySele
   const control = useRef<HTMLDivElement>(null);
   const startTransition = useQueryTransition(control);
   const [current, setCurrent] = useOptimistic(value);
+
+  // A row that scrolls (the phone's months): the picked chip comes to the middle, also after a reload on a far one. Nothing to do where it all fits.
+  useEffect(() => {
+    const row = control.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !chip || row.scrollWidth <= row.clientWidth) return;
+    row.scrollLeft += chip.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chip.offsetWidth) / 2;
+  }, [current]);
 
   return (
     <div ref={control} role="group" aria-label={label} className="query-chips">
@@ -194,6 +203,61 @@ export function MonthSelector({
   );
 }
 
+/**
+ * The phone's twelve months as chips in one row that scrolls sideways (`?month=`, `keep` carried over). The chip shows three letters; screen readers
+ * get the whole name, and a closed month adds the padlock with its hidden words.
+ */
+export function MonthChips({ month, closedMonths = [], keep }: { month: MonthKey; closedMonths?: number[]; keep?: Record<string, string> }) {
+  const t = useTranslations("months");
+  const close = useTranslations("monthClose");
+  const locale = useLocale() as Locale;
+  return (
+    <div className="month-chips">
+      <QueryChips
+        name="month"
+        label={t("label")}
+        value={month}
+        options={MONTH_KEYS.map((key, i) => ({
+          value: key,
+          label: (
+            <>
+              <span aria-hidden="true">{monthLabel(key, locale).slice(0, 3)}</span>
+              <span className="visually-hidden">{monthLabel(key, locale)}</span>
+              {closedMonths.includes(i + 1) && <MonthLock label={close("closed")} />}
+            </>
+          ),
+        }))}
+        keep={keep}
+      />
+    </div>
+  );
+}
+
+/**
+ * TX-V05: the list's kind filter (`?type=`, "" = all, `keep` carried over): a segmented row of Todos / Receitas / Despesas / Transferências. The
+ * count of each kind is in its button's name; the row scrolls sideways where it does not fit.
+ */
+export function TypeChips({ type, counts, keep }: { type: TransactionType | ""; counts: Record<TransactionType, number>; keep?: Record<string, string> }) {
+  const t = useTranslations("transactions");
+  const count = (n: number) => <span className="transactions__type-count">{n}</span>;
+  return (
+    <span className="transactions__type segmented">
+      <QueryChips
+        name="type"
+        label={t("type")}
+        value={type}
+        options={[
+          { value: "", label: <>{t("typeAll")} {count(counts.income + counts.expense + counts.transfer)}</> },
+          { value: "income", label: <>{t("typeIncome")} {count(counts.income)}</> },
+          { value: "expense", label: <>{t("typeExpense")} {count(counts.expense)}</> },
+          { value: "transfer", label: <>{t("typeTransfer")} {count(counts.transfer)}</> },
+        ]}
+        keep={keep}
+      />
+    </span>
+  );
+}
+
 const chevron = (d: string) => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
     <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -259,6 +323,46 @@ export function MonthNav({ year, month, keep = {}, children }: { year: number; m
       </Button>
       {children}
       <Button variant="ghost" size="small" className="month-nav__arrow" aria-label={t("next")} onClick={() => go(1)}>
+        {chevron("M9 6l6 6-6 6")}
+      </Button>
+    </span>
+  );
+}
+
+/**
+ * The year select (its `children`) with a chevron on each side: the year before or after in `years`, the list the select offers (an arrow is disabled
+ * at either end). The URL is the state, so the select follows it; `keep` (month, view) is carried over. No arrow keys: the grid owns them.
+ */
+export function YearNav({ year, years, keep = {}, children }: { year: number; years: number[]; keep?: Record<string, string>; children: ReactNode }) {
+  const t = useTranslations("budget");
+  const router = useRouter();
+  const pathname = usePathname();
+  const control = useRef<HTMLSpanElement>(null);
+  const startTransition = useQueryTransition(control);
+  // Where the last step went: a second press before the page arrives continues from there, not from the old year.
+  const latest = useRef(year);
+  useEffect(() => {
+    latest.current = year;
+  }, [year]);
+
+  const at = years.indexOf(year);
+  const go = (delta: -1 | 1) => {
+    const to = years.indexOf(latest.current) + delta;
+    const next = years[to];
+    if (next === undefined) return;
+    latest.current = next;
+    // At either end this arrow is disabled, which drops the focus: hand it to the select beside it.
+    if (to === 0 || to === years.length - 1) control.current?.querySelector<HTMLElement>(".query-select button")?.focus();
+    startTransition(() => router.push(`${pathname}?${new URLSearchParams({ ...keep, year: String(next) })}`, { scroll: false }));
+  };
+
+  return (
+    <span ref={control} className="year-nav">
+      <Button variant="ghost" size="small" className="month-nav__arrow" aria-label={t("previousYear")} disabled={at <= 0} onClick={() => go(-1)}>
+        {chevron("M15 6l-6 6 6 6")}
+      </Button>
+      {children}
+      <Button variant="ghost" size="small" className="month-nav__arrow" aria-label={t("nextYear")} disabled={at < 0 || at >= years.length - 1} onClick={() => go(1)}>
         {chevron("M9 6l6 6-6 6")}
       </Button>
     </span>

@@ -9,10 +9,11 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { BalanceDial } from "@/components/balance-dial";
 import { FirstRun, SetupHelp } from "@/components/empty-card";
+import { PageHead } from "@/components/page-head";
 import { PageShell } from "@/components/page-shell";
 import { BillBanner } from "@/components/card-bill";
 import { Tour, type TourStep } from "@/components/tour";
-import { MonthNav, MonthSelector, QueryChips, QuerySearch, QuerySelect } from "@/components/month-selector";
+import { MonthNav, MonthSelector, QueryChips, QuerySearch, QuerySelect, TypeChips } from "@/components/month-selector";
 import { TransactionTable } from "@/components/transaction-table";
 import type { Locale } from "@/i18n/locales";
 import { requireUser } from "@/lib/auth";
@@ -27,16 +28,18 @@ import { MONTH_KEYS, monthDates, selectedMonth } from "@/lib/domain/reference-mo
 import { getToursSeen } from "@/lib/domain/tour";
 import { getCategoryOptions, getDescriptionSuggestions, getMonthTransactions, getPaymentMethodOptions, getTransactionYears, getTransferAccounts, searchTransactions } from "@/lib/domain/transactions";
 import { appNow } from "@/lib/now";
+import { countByType, parseTransactionType } from "@/lib/domain/transaction-type";
 import { documentLimits, documentsEnabled } from "@/lib/domain/documents";
 import { getAttachableTransactions, getTransactionDocuments } from "@/lib/domain/transaction-documents";
 
 // Lançamentos' tour (T138): each step's copy is `tour.transactions.<key>Title` and `Body`. The entry row is there on a wide
-// screen only: on a phone the New button, which opens the form, holds the step. Parcelas has a spot only when a purchase has them.
+// screen only: on a phone the New button, which opens the form, holds the step. With nothing listed, the row step points at the
+// empty state; with no instalments, Parcelas points at where a purchase is entered (PL-04).
 const TOUR: TourStep[] = [
   { key: "period", targets: ['[data-tour="transactions-period"]'] },
   { key: "entry", targets: ['[data-tour="transactions-entry"]', "#new-transaction"] },
-  { key: "row", targets: ['[data-tour="transactions-row"]'] },
-  { key: "parcelas", targets: ['[data-tour="transactions-parcelas"]'] },
+  { key: "row", targets: ['[data-tour="transactions-row"]', ".transactions__empty"] },
+  { key: "parcelas", targets: ['[data-tour="transactions-parcelas"]', '[data-tour="transactions-entry"]', "#new-transaction"] },
 ];
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,13 +53,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TransactionsPage({ searchParams }: PageProps<"/transactions">) {
   await connection();
   const userId = await requireUser();
-  const { year: yearParam, month: param, card: cardParam, q: qParam } = await searchParams;
+  const { year: yearParam, month: param, card: cardParam, type: typeParam, q: qParam } = await searchParams;
   const db = getDb();
   const categories = db ? await getCategoryOptions(db, userId) : [];
 
   if (!db || categories.length === 0) {
     return (
-      <PageShell section="transactions">
+      <PageShell section="transactions" mainClassName="page__rows" ownHead>
+        <PageHead section="transactions" />
         {db ? <FirstRun next="cadastros" /> : <SetupHelp />}
       </PageShell>
     );
@@ -101,7 +105,10 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
     getNextBills(db, userId, now),
     searching ? null : getAnalysisYear(db, userId, year), // the Dashboard's own figures for the band (TX-V04)
   ]);
-  const rows = found?.rows ?? (card ? monthRows.filter((r) => r.paymentMethodCode === card.value) : monthRows);
+  // TX-V05: ?type= filters after the card; the chips count the card's rows. Search lists every kind, so it ignores the type.
+  const type = parseTransactionType(typeParam);
+  const cardRows = card ? monthRows.filter((r) => r.paymentMethodCode === card.value) : monthRows;
+  const rows = found?.rows ?? (type ? cardRows.filter((r) => r.kind === type) : cardRows);
   // T189: with PDFs on, each row's documents and which rows can take one (two queries for the whole list, no files).
   const documents = documentsEnabled()
     ? await (async () => {
@@ -129,7 +136,9 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
     categoryId: String(billCategoryId ?? ""),
     paymentMethodCode: bill.paysWith,
   };
-  const keep: Record<string, string> = card ? { card: card.value } : {};
+  const keepCard: Record<string, string> = card ? { card: card.value } : {};
+  const keepType: Record<string, string> = type ? { type } : {};
+  const keep = { ...keepCard, ...keepType }; // what every control but its own carries over
 
   // TX-V04: the band is the Dashboard's month (instalments one per month from the purchase month; transfers, bill payments, non-EUR
   // and tracking-only accounts out), so it need not add up to the rows below. Counts are the month's rows of each kind, all methods.
@@ -169,29 +178,40 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
         summary={summary}
         search={<QuerySearch name="q" label={t("search")} placeholder={t("searchPlaceholder")} value={query} keep={{ year: String(year), month, ...keep }} />}
         filter={
-          !searching && cards.length > 0 && (
+          !searching && (
             <>
-              <QueryChips
-                name="card"
-                label={t("card")}
-                value={card?.value ?? ""}
-                options={[{ value: "", label: t("allCards") }, ...cards.map((m) => ({ value: m.value, label: m.name }))]}
-                keep={{ year: String(year), month }}
-              />
-              {card && (
-                <BillBanner
-                  card={card.name}
-                  bill={bill}
-                  month={monthOf(now)}
-                  today={today}
-                  payment={payment}
-                  categories={categories}
-                  methods={methods}
-                />
+              <TypeChips type={type ?? ""} counts={countByType(cardRows)} keep={{ year: String(year), month, ...keepCard }} />
+              {cards.length > 0 && (
+                <div className="transactions__filter">
+                  <span className="transactions__filter-label" aria-hidden="true">
+                    {t("card")}
+                  </span>
+                  <QueryChips
+                    name="card"
+                    label={t("card")}
+                    value={card?.value ?? ""}
+                    options={[{ value: "", label: t("allCards") }, ...cards.map((m) => ({ value: m.value, label: m.name }))]}
+                    keep={{ year: String(year), month, ...keepType }}
+                  />
+                </div>
               )}
             </>
           )
         }
+        bill={
+          !searching && card && (
+            <BillBanner
+              card={card.name}
+              bill={bill}
+              month={monthOf(now)}
+              today={today}
+              payment={payment}
+              categories={categories}
+              methods={methods}
+            />
+          )
+        }
+        type={type}
         month={month}
         defaultDate={defaultDate}
         today={today}

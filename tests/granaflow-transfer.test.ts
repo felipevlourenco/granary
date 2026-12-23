@@ -62,6 +62,9 @@ test("Granaflow transfers one scoped web ledger and verifies finance parity befo
       expect(bytes.includes(Buffer.from(excluded))).toBe(false);
     }
     const otherArchive = join(root, "second.granarybackup");
+    // The second export has the new web schema. The first came from the previous web schema.
+    await source.exec(await readFile("drizzle/0034_category_paid_once.sql", "utf8"));
+    await source.query("UPDATE categories SET paid_once = true WHERE user_id = $1 AND kind = 'expense'", [owner]);
     await exportGranaflowTransfer(db, owner, "fixture-east", otherArchive, readPdf);
     await expect(exportGranaflowTransfer(db, owner, "fixture-west", join(root, "missing.granarybackup"), async () => null))
       .rejects.toThrow("PDF is missing or damaged");
@@ -81,6 +84,8 @@ test("Granaflow transfers one scoped web ledger and verifies finance parity befo
     expect(verified).toMatchObject({ dataset: "fixture-west", pdfs: 2, records: { transactions: 4 } });
     expect(JSON.parse(await readFile(join(root, target.id, "transfer.json"), "utf8"))).toEqual(verified);
     profile = await open(target);
+    expect((await profile.db.select({ paidOnce: schema.categories.paidOnce }).from(schema.categories))
+      .every(({ paidOnce }) => !paidOnce)).toBe(true);
     const january = await getAccountBalances(profile.db, profile.userId, new Date(2026, 0, 31));
     expect(january.map(({ cents, currency }) => [cents, currency])).toEqual([[83800, "EUR"], [92400, "BRL"], [-4000, "EUR"], [0, "USD"], [0, "EUR"]]);
     const [paidBill] = await profile.db.select().from(schema.cardBills).where(eq(schema.cardBills.id, 41));
@@ -102,6 +107,9 @@ test("Granaflow transfers one scoped web ledger and verifies finance parity befo
     const [copy] = await profile.db.select().from(schema.transactions).where(eq(schema.transactions.id, 11));
     expect(copy.sourceNamespace).toMatch(/^fixture-east:/);
     expect(copy.userId).toBe(second.id);
+    const expenses = await profile.db.select({ paidOnce: schema.categories.paidOnce }).from(schema.categories)
+      .where(eq(schema.categories.kind, "expense"));
+    expect(expenses[0]?.paidOnce).toBe(true);
   } finally {
     await profile?.close();
     await source.close();

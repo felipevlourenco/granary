@@ -57,10 +57,11 @@ export async function getBudgetYears(db: Db, userId: UserId): Promise<number[]> 
 export interface BudgetYearLine extends Omit<BudgetLine, "cents" | "note"> {
   months: number[]; // Previsto in cents for jan..dez (12 values; 0 where there is no entry)
   notes: Record<number, string>; // by month, 0 = jan; only the cells that have one
+  paidOnce?: boolean;
 }
 
 /** Previsto of every income and expense category for all 12 months of `year`, in plano de contas order. */
-export async function getBudgetYear(db: Db, userId: UserId, year: number): Promise<BudgetYearLine[]> {
+export async function getBudgetYear(db: Db, userId: UserId, year: number, { includePaidOnce = true } = {}): Promise<BudgetYearLine[]> {
   const archivedInUse = await getArchivedInUse(db, userId, year);
   const rows = await db
     .select({
@@ -68,6 +69,7 @@ export async function getBudgetYear(db: Db, userId: UserId, year: number): Promi
       group: categoryGroups.name,
       subgroup: categories.name,
       kind: sql<"income" | "expense">`${categories.kind}`,
+      ...(includePaidOnce ? { paidOnce: categories.paidOnce } : {}),
       month: budgetEntries.month,
       cents: budgetEntries.amountCents,
       note: budgetEntries.note,

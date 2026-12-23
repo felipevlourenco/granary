@@ -17,6 +17,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "transfer:export": "esbuild scripts/export-granaflow.ts --bundle --platform=node --packages=external --outfile=.desktop/export-granaflow.cjs && node .desktop/export-granaflow.cjs"
   },
   "dependencies": {
@@ -35,6 +36,7 @@
   },
   "devDependencies": {
     "@electron-forge/cli": "8.1.2",
+    "@playwright/test": "1.65.2",
     "@types/node": "^24.19.4",
     "@types/papaparse": "5.5.2",
     "@types/pg": "^8.23.1",

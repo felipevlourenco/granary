@@ -6,7 +6,7 @@ import { requireUser } from "../../lib/auth";
 import { getDb } from "../../lib/db/client";
 import { archiveAccount, balanceWith, createAccount, deleteAccount, findAccount, reorderAccounts, restoreAccount, updateAccount } from "../../lib/domain/accounts";
 import {
-  archiveCategory, createCategory, deleteCategory, deleteGroup, mergeCategory, moveCategory, renameCategory, renameGroup, reorderCategories, restoreCategory, setCategoryKind,
+  archiveCategory, createCategory, deleteCategory, deleteGroup, mergeCategory, moveCategory, renameCategory, renameGroup, reorderCategories, restoreCategory, setCategoryKind, setPaidOnce,
 } from "../../lib/domain/categories";
 import { archiveCard, createCard, restoreCard } from "../../lib/domain/cards";
 import { archiveMethod, createFundingMethods, createMethod, deleteMethod, previewLegChange, restoreMethod, updateMethod } from "../../lib/domain/payment-methods";
@@ -146,6 +146,10 @@ export async function saveCategory(_: CadastroState, formData: FormData): Promis
       const moved = await moveCategory(db(), userId, id, groupId);
       if (!moved.ok) return refused(moved);
     }
+  }
+  // A locked expense category can still change its payment frequency.
+  if (form.paidOnce === "true" || form.paidOnce === "false") {
+    await setPaidOnce(db(), userId, id, form.paidOnce === "true");
   }
   return done();
 }

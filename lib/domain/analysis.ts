@@ -14,6 +14,7 @@ export interface AnalysisLine {
   subgroup: string;
   previsto: number[];
   real: number[];
+  paidOnce?: boolean;
 }
 
 /**
@@ -23,12 +24,13 @@ export interface AnalysisLine {
 export function analysisLines(budget: BudgetYearLine[], real: Record<number, number[]>): AnalysisLine[] {
   return budget
     .filter((line) => line.kind === "expense")
-    .map(({ categoryId, group, subgroup, months }) => ({
+    .map(({ categoryId, group, subgroup, months, paidOnce }) => ({
       categoryId,
       group,
       subgroup,
       previsto: months,
       real: real[categoryId] ?? Array<number>(12).fill(0),
+      paidOnce,
     }));
 }
 
@@ -214,15 +216,15 @@ export interface PaceRow {
   previstoCents: number;
   realCents: number; // so far this month
   ratio: number | null; // Real ÷ Previsto; null when there is no Previsto (zero, or a negative one: a refund)
-  status: PaceStatus; // over: past Previsto; ahead: past the even pace; fixed: the same every closed month (rent, internet), paid early
+  status: PaceStatus; // over: past Previsto; ahead: past the even pace; fixed: the same every closed month, paid early; paid, unpaid: a paidOnce bill
 }
 
 export interface Pace {
   elapsed: number | null; // share of the month gone: day ÷ days in the month; null before PACE_FROM_DAY
-  rows: PaceRow[]; // over first, then ahead, then the rest by share spent; fixed last
+  rows: PaceRow[]; // over first, then ahead, then the rest by share spent; bills and fixed last
 }
 
-const ORDER: Record<PaceStatus, number> = { over: 0, ahead: 1, ok: 2, fixed: 3, credit: 4 };
+const ORDER: Record<PaceStatus, number> = { over: 0, ahead: 1, ok: 2, fixed: 3, paid: 3, unpaid: 3, credit: 4 };
 
 /**
  * Where the month in progress stands against an even pace. A category is fixed when its Real was

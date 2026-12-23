@@ -5,6 +5,7 @@ import { type KeyboardEvent, useRef, useState, useTransition } from "react";
 import { Combobox, DateInput, IconButton, TextField } from "tintora";
 import { useDateLocale } from "./use-date-locale";
 import { CategoryCombobox } from "./category-combobox";
+import { pickableCategories } from "@/lib/domain/transaction-type";
 import { saveTransaction } from "@/app/transactions/actions";
 import { CURRENCY_SYMBOL } from "@/lib/currency";
 import type { CategoryOption, DescriptionSuggestion, MethodOption } from "@/lib/domain/transactions";
@@ -119,7 +120,7 @@ export function EntryRow({ defaultDate, categories, methods, suggestions, onSave
       <form ref={form} className="entry-row__box" aria-label={t("add")} data-tour="transactions-entry" onKeyDown={onKeyDown} onSubmit={(event) => event.preventDefault()}>
         <DateInput ref={(el) => el?.setAttribute("data-cell", "new:date")} label={t("date")} size="medium" locale={dateLocale} value={date || null} onChange={(v) => { setDate(v ?? ""); edited("date"); }} error={errors.date} />
         <TextField label={t("description")} placeholder={t("new")} size="medium" autoComplete="off" value={description} onChange={(e) => { setDescription(e.target.value); edited("description"); }} error={errors.description} hint={suggestion && t("suggestion", { text: `${suggestion.description} · ${suggestion.subgroup} · ${suggestion.paymentMethodCode}` })} data-cell="new:description" />
-        <CategoryCombobox label={t("category")} size="medium" options={categories.filter((c) => !c.archived)} value={category} onValueChange={(next) => { setCategory(next); setPicked((p) => ({ ...p, category: true })); edited("categoryId"); }} emptyLabel={t("noCategory")} error={errors.categoryId} data-cell="new:categoryId" />
+        <CategoryCombobox label={t("category")} size="medium" options={pickableCategories(categories)} value={category} onValueChange={(next) => { setCategory(next); setPicked((p) => ({ ...p, category: true })); edited("categoryId"); }} emptyLabel={t("noCategory")} error={errors.categoryId} data-cell="new:categoryId" />
         <Combobox label={t("paymentMethod")} size="medium" options={methods.filter((m) => !m.retired)} value={method} onValueChange={(next) => { setMethod(next); setPicked((p) => ({ ...p, method: true })); edited("paymentMethodCode"); }} emptyLabel={t("noMethod")} error={errors.paymentMethodCode} data-cell="new:paymentMethodCode" />
         <TextField label={t("amountIn", { symbol: CURRENCY_SYMBOL[chosen?.currency ?? "EUR"] })} placeholder={t("amountPlaceholder")} size="medium" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => { setAmount(e.target.value); edited("amount"); }} error={errors.amount} data-cell="new:amount" />
         {(toCurrency || card) && (

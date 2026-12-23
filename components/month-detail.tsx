@@ -93,7 +93,7 @@ export function MonthDetail(props: Props) {
                           spentCents={r.realCents}
                           plannedCents={r.previstoCents}
                           scaleCents={Math.max(r.realCents, r.previstoCents)}
-                          todayShare={"status" in r && r.status !== "fixed" ? (pace?.elapsed ?? undefined) : undefined}
+                          todayShare={"status" in r && !["fixed", "paid", "unpaid"].includes(r.status) ? (pace?.elapsed ?? undefined) : undefined}
                           size="row"
                         />
                       </span>

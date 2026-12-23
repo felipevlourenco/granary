@@ -3,15 +3,15 @@
   display: grid;
   gap: 1rem;
 
-  h3,
-  h4 {
+  h3 {
     margin: 0;
   }
 
-  h4 {
+  .planned-invoices__section {
+    margin-block-start: 4px; // sets payments and documents apart from what is above
     font: var(--tintora-font-caption);
     color: inherit;
-  opacity: 0.72;
+    opacity: 0.72;
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -30,7 +30,7 @@
   dt {
     font: var(--tintora-font-caption);
     color: inherit;
-  opacity: 0.72;
+    opacity: 0.72;
   }
 
   dd {
@@ -47,8 +47,9 @@
   margin: 0;
 
   span {
+    font: var(--tintora-font-body);
     color: inherit;
-  opacity: 0.72;
+    opacity: 0.72;
   }
 }
 
@@ -65,9 +66,9 @@
 .planned-invoice {
   display: grid;
   gap: 0.5rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: var(--tintora-radius-16);
 
   &[data-status="cancelled"] {
     opacity: 0.7;
@@ -83,6 +84,8 @@
 
 .planned-invoice__meta {
   margin: 0;
+  font: var(--tintora-font-body);
+  line-height: 1.5;
   color: inherit;
   opacity: 0.72;
 }
@@ -98,7 +101,7 @@
 .planned-invoices__candidates li {
   padding: 0.5rem 0.75rem;
   border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  border-radius: 10px;
+  border-radius: var(--tintora-radius-12);
 
   &[data-picked] {
     border-color: var(--tintora-color-accent-deep);

@@ -55,6 +55,11 @@
   }
 }
 
+/* Eight links don't fit a 768px tablet at full padding: it grows with the width, back to 14px from 880px. */
+.app-nav > .app-nav__link {
+  padding-inline: clamp(8px, calc((100vw - 768px) / 8), 14px);
+}
+
 .app-header .app-burger {
   order: -1;
 

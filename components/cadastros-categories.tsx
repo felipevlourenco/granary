@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition, ViewTransition } from "react";
-import { Alert, Button, IconButton, Menu, MenuItem, MenuSeparator, Modal, Select, Tag, TextField } from "tintora";
+import { Alert, Button, IconButton, Menu, MenuItem, MenuSeparator, Modal, Select, Tag, TextField, Switch } from "tintora";
 import {
   archiveCategoryAction,
   type CadastroState,
@@ -41,6 +41,7 @@ export function CategoryForm({
   const expenseGroups = groups.filter((g) => !g.income);
   const [kind, setKind] = useState<"income" | "expense">(category ? (category.kind === "income" ? "income" : "expense") : defaultKind);
   const [groupId, setGroupId] = useState<string>(String(category?.groupId ?? expenseGroups[0]?.id ?? NEW_GROUP));
+  const [paidOnce, setPaidOnce] = useState(category?.paidOnce ?? false);
   const [, startForm] = useTransition();
   const [state, submit, pending] = useActionState(async (_: CadastroState, formData: FormData) => {
     const result = await saveCategory(_, formData);
@@ -86,6 +87,7 @@ export function CategoryForm({
         <TextField label={t("name")} name="name" defaultValue={category?.name ?? defaultName} error={state.fields?.name} autoComplete="off" data-autofocus />
         {full ? (
           <>
+            <input type="hidden" name="paidOnce" value={String(kind === "expense" && paidOnce)} />
             <div className="cadastros-form__field">
               <span className="cadastros-form__label">{t("type")}</span>
               <Select aria-label={t("type")} name="kind" options={(["expense", "income"] as const).map((value) => ({ value, label: t(`categoryKind.${value}`) }))} value={kind} onValueChange={setKind} disabled={typeLocked} />
@@ -106,6 +108,13 @@ export function CategoryForm({
                   {state.fields?.groupId && <span className="cadastros-form__note">{state.fields.groupId}</span>}
                 </div>
                 {groupId === NEW_GROUP && <TextField label={t("newGroupName")} name="newGroup" autoComplete="off" error={state.fields?.newGroup} />}
+                <div className="cadastros-form__field">
+                  <span className="cadastros-form__switch">
+                    <Switch aria-label={t("paidOnce")} checked={paidOnce} onCheckedChange={setPaidOnce} />
+                    <span aria-hidden="true">{t("paidOnce")}</span>
+                  </span>
+                  <span className="cadastros-form__note">{t("paidOnceNote")}</span>
+                </div>
               </>
             ) : (
               <p className="cadastros-form__note">{t("incomeGroup")}</p>
