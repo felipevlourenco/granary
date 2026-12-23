@@ -6,6 +6,7 @@ import { Button, Card, SettingsRow } from "tintora";
 import { EXPORTS } from "@/lib/domain/export";
 import { repeatAllTours } from "@/app/configuracoes/actions";
 import { PageShell } from "@/components/page-shell";
+import { AppUpdateSetting } from "@/components/app-update-setting";
 import { LanguageSetting } from "@/components/language-setting";
 import { FxProviderSetting } from "@/components/fx-provider-setting";
 import { BudgetImport, ProfileBackup, ProfileButton, TimeZoneSetting } from "@/components/profile-controls";
@@ -42,6 +43,7 @@ export default async function SettingsPage() {
           <h2 id="settings-title" className="section-card__title">{t("title")}</h2>
           <TourHelp screen="settings" />
         </header>
+        <AppUpdateSetting />
         <SettingsRow title={desktop("profile")} description={getProfileName()}><ProfileButton /></SettingsRow>
         <SettingsRow title={desktop("backup")} description={desktop("backupHelp")}><ProfileBackup /></SettingsRow>
         <SettingsRow data-tour="settings-language" title={t("language")} description={t("languageHelp")}><LanguageSetting /></SettingsRow>
