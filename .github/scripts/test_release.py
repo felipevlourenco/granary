@@ -1,10 +1,12 @@
+import hashlib
+import json
 import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import call, patch
 
-from release import Commit, PendingRelease, main_commits, publish, release_plan
+from release import Commit, PendingRelease, build_assets, main_commits, publish, release_plan
 
 
 class ReleasePlanTests(unittest.TestCase):
@@ -96,3 +98,77 @@ class ReleasePlanTests(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 publish(path)
             run.assert_called_once_with(["xcrun", "stapler", "validate", str(asset)], check=True)
+
+    @patch.dict("os.environ", {"GITHUB_REPOSITORY": "example/granary"})
+    @patch("release.subprocess.run")
+    @patch("release.pending_releases")
+    def test_publishes_the_update_feed_and_archive_with_the_installer(self, pending, run):
+        release = PendingRelease("v0.4.0", "commit", "v0.3.2", True, True, True)
+        pending.return_value = [release]
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            dmg = release.dmg_path(path)
+            dmg.touch()
+            zip_path = release.zip_path(path)
+            feed = path / "Granary-macOS-arm64-updates.json"
+            with self.assertRaisesRegex(SystemExit, r"Missing release asset: .*\.zip"):
+                publish(path)
+            run.assert_called_once_with(["xcrun", "stapler", "validate", str(dmg)], check=True)
+            run.reset_mock()
+
+            contents = b"fixture app archive"
+            zip_path.write_bytes(contents)
+            publish(path)
+            self.assertEqual(json.loads(feed.read_text()), {
+                "currentRelease": "0.4.0",
+                "releases": [{
+                    "version": "0.4.0",
+                    "updateTo": {
+                        "version": "0.4.0",
+                        "url": "https://github.com/example/granary/releases/download/v0.4.0/Granary-v0.4.0-macOS-arm64.zip",
+                        "sha256": hashlib.sha256(contents).hexdigest(),
+                        "size": len(contents),
+                    },
+                }],
+            })
+            self.assertEqual(run.call_args_list, [
+                call(["xcrun", "stapler", "validate", str(dmg)], check=True),
+                call(["gh", "release", "upload", "v0.4.0", str(dmg), str(zip_path), str(feed),
+                      "--repo", "example/granary", "--clobber"], check=True),
+                call(["gh", "release", "edit", "v0.4.0", "--repo", "example/granary", "--draft=false", "--latest"], check=True),
+            ])
+
+    @patch.dict("os.environ", {"GITHUB_REPOSITORY": "example/granary"})
+    @patch("release.subprocess.check_output", return_value=b"archive")
+    @patch("release.subprocess.run")
+    @patch("release.pending_releases")
+    def test_build_marks_update_capable_packages_and_keeps_old_release_scripts_compatible(
+        self, pending, run, _archive,
+    ):
+        installer_only = PendingRelease("v0.3.2", "old", None, False, True)
+        with_update = PendingRelease("v0.4.0", "new", installer_only.tag, False, True, True)
+        pending.return_value = [installer_only, with_update]
+        manifests = []
+        commands = []
+
+        def fake_run(command, *, cwd, **_kwargs):
+            manifest = Path(cwd) / "package.json"
+            if command[0] == "tar":
+                manifest.write_text('{"name": "granary", "version": "0.2.0"}')
+            elif command == ["pnpm", "package"]:
+                manifests.append(json.loads(manifest.read_text()))
+            elif command[0] == "bash":
+                commands.append(command)
+
+        run.side_effect = fake_run
+        with TemporaryDirectory() as directory:
+            path = Path(directory).resolve()
+            build_assets(path)
+            self.assertEqual(manifests, [
+                {"name": "granary", "version": "0.3.2"},
+                {"name": "granary", "version": "0.4.0", "granaryRelease": True},
+            ])
+            self.assertEqual(commands, [
+                ["bash", "desktop/make-dmg.sh", str(installer_only.dmg_path(path))],
+                ["bash", "desktop/make-dmg.sh", str(with_update.dmg_path(path)), str(with_update.zip_path(path))],
+            ])

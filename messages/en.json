@@ -39,6 +39,7 @@
     "importError": "Granary could not read this budget CSV.",
     "privacy": "Privacy",
     "privacyStorage": "Granary stores each profile’s finance data and preferences on this device. The finance screens work offline.",
+    "privacyUpdates": "The signed Mac app contacts GitHub to check for and download app updates. These requests contain no profile or financial data.",
     "privacyRates": "If you enable automatic exchange rates, Granary sends your API key and a request for EUR rates to ExchangeRate-API. Your financial records stay on this device.",
     "privacyExports": "When you import a spreadsheet or export a CSV, Granary uses the files you choose."
   },

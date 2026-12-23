@@ -20,24 +20,32 @@ async function openScreen(path: string, heading: string | RegExp) {
   await dismissTour();
 }
 
-test.beforeAll(async () => {
-  profileDirectory = await mkdtemp(join(tmpdir(), "granary-e2e-"));
-  app = await electron.launch({
+function launch() {
+  return electron.launch({
     args: [".", `--user-data-dir=${profileDirectory}`],
     timeout: 30_000,
   });
-  const picker = await app.firstWindow();
-  await picker.locator("#name").fill("Finance verification");
-  await picker.locator("#mode").selectOption("demo");
-  const window = app.waitForEvent("window");
-  await picker.locator("#create button[type=submit], #create button.primary").click();
-  page = await window;
+}
+
+async function useProfileWindow(window: Page) {
+  page = window;
   await page.waitForURL(/http:\/\/127\.0\.0\.1:/);
   origin = new URL(page.url()).origin;
   // Finance and settings operations must work through the desktop's local server.
   await page.route(/^https?:\/\//, (route) =>
     new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await page.setViewportSize({ width: 1400, height: 900 });
+}
+
+test.beforeAll(async () => {
+  profileDirectory = await mkdtemp(join(tmpdir(), "granary-e2e-"));
+  app = await launch();
+  const picker = await app.firstWindow();
+  await picker.locator("#name").fill("Finance verification");
+  await picker.locator("#mode").selectOption("demo");
+  const window = app.waitForEvent("window");
+  await picker.locator("#create button[type=submit], #create button.primary").click();
+  await useProfileWindow(await window);
   await openScreen("/configuracoes", /^(Settings|Configurações)$/);
   const pickerLanguage = page.getByRole("combobox", { name: /^(Language|Idioma)$/ });
   await pickerLanguage.click();
@@ -167,4 +175,23 @@ test("a category's paid-once switch persists in the local profile", async () => 
   await openScreen("/analise", "Analysis");
   await expect(page.locator(".month-detail").getByRole("row", { name: /Aluguel/ })
     .getByRole("cell", { name: "Paid", exact: true })).toBeVisible();
+});
+
+test("normal quit and relaunch reopen the same local ledger offline", async () => {
+  await openScreen("/transactions", "Transactions");
+  const row = () => page.getByRole("row", { name: /Mercado da semana/ });
+  const amount = () => row().locator("button[data-cell$=':amount']");
+  await amount().press("F2");
+  const editor = row().getByRole("textbox", { name: /^Amount/ });
+  await editor.fill("37.25");
+  await editor.press("Enter");
+  await expect(amount()).toContainText("37.25");
+
+  await app!.close();
+  app = await launch();
+  await useProfileWindow(await app.firstWindow());
+  await openScreen("/transactions", "Transactions");
+  await expect(amount()).toContainText("37.25");
+  await openScreen("/configuracoes", "Settings");
+  await expect(page.getByRole("main").getByText("Finance verification", { exact: true })).toBeVisible();
 });

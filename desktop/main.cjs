@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, safeStorage, session, utilityProcess } = require("electron");
+const { app, autoUpdater, BrowserWindow, dialog, ipcMain, powerMonitor, protocol, safeStorage, session, utilityProcess } = require("electron");
 const { randomBytes, randomUUID } = require("node:crypto");
 const { mkdirSync } = require("node:fs");
 const { mkdir, mkdtemp, readFile, realpath, rename, rm } = require("node:fs/promises");
@@ -6,6 +6,8 @@ const { basename, dirname, join, resolve, sep } = require("node:path");
 const { capabilityHeader } = require("./request-guard.cjs");
 const { loadRegistry, saveRegistry, profileName, profileDirectory } = require("./profile-registry.cjs");
 const { openFxRefresh } = require("./fx-refresh.cjs");
+const { startAppUpdates } = require("./app-updates.cjs");
+const { granaryRelease } = require("../package.json");
 
 const pickerURL = "granary-profile://picker/index.html";
 const pickerFiles = new Map([
@@ -442,6 +444,11 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
   app.whenReady().then(async () => {
+    const stopAppUpdates = startAppUpdates({
+      updater: autoUpdater, packaged: app.isPackaged, release: granaryRelease === true,
+      platform: process.platform, arch: process.arch,
+    });
+    if (stopAppUpdates) app.once("before-quit", stopAppUpdates);
     fx = await openFxRefresh({
       directory: join(root, "fx"),
       safeStorage: {
