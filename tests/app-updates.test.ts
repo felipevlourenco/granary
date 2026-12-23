@@ -21,7 +21,7 @@ test.each([
 test("checks in the background and tolerates an unavailable connection", () => {
   vi.useFakeTimers();
   const updater = mockUpdater();
-  const stop = startAppUpdates({ updater, ...release, startupDelay: 10, interval: 100 });
+  const updates = startAppUpdates({ updater, ...release, startupDelay: 10, interval: 100 });
   expect(updater.setFeedURL).toHaveBeenCalledWith({
     url: "https://github.com/felipevlourenco/granary/releases/latest/download/Granary-macOS-arm64-updates.json",
     serverType: "json",
@@ -30,22 +30,48 @@ test("checks in the background and tolerates an unavailable connection", () => {
   vi.advanceTimersByTime(10);
   expect(updater.checkForUpdates).toHaveBeenCalledTimes(1);
   updater.emit("error", new Error("offline"));
+  expect(updates?.status()).toBe("failed");
   vi.advanceTimersByTime(90);
   expect(updater.checkForUpdates).toHaveBeenCalledTimes(2);
   updater.emit("update-not-available");
-  stop?.();
+  expect(updates?.status()).toBe("current");
+  updates?.stop();
   vi.advanceTimersByTime(100);
   expect(updater.checkForUpdates).toHaveBeenCalledTimes(2);
 });
 
-test("keeps a download in progress and leaves a staged update for normal quit", () => {
+test("manual checks share the background updater and surface the staged update", () => {
   vi.useFakeTimers();
   const updater = mockUpdater();
-  const stop = startAppUpdates({ updater, ...release, startupDelay: 10, interval: 100 });
+  const onStatus = vi.fn();
+  const updates = startAppUpdates({ updater, ...release, startupDelay: 10, interval: 100, onStatus });
+  expect(updates?.status()).toBe("idle");
+  updates?.check();
+  updates?.check();
+  updater.emit("update-available");
+  expect(updates?.status()).toBe("downloading");
   vi.advanceTimersByTime(110);
   expect(updater.checkForUpdates).toHaveBeenCalledTimes(1);
   updater.emit("update-downloaded");
+  expect(updates?.status()).toBe("ready");
+  updates?.check();
   vi.advanceTimersByTime(200);
   expect(updater.checkForUpdates).toHaveBeenCalledTimes(1);
-  stop?.();
+  expect(onStatus.mock.calls.flat()).toEqual(["checking", "downloading", "ready"]);
+  updates?.stop();
+});
+
+test("a failed manual check can be retried immediately", () => {
+  vi.useFakeTimers();
+  const updater = mockUpdater();
+  updater.checkForUpdates.mockImplementationOnce(() => { throw new Error("unavailable"); });
+  const updates = startAppUpdates({ updater, ...release });
+  updates?.check();
+  expect(updates?.status()).toBe("failed");
+  updates?.check();
+  expect(updates?.status()).toBe("checking");
+  updater.emit("update-not-available");
+  expect(updates?.status()).toBe("current");
+  expect(updater.checkForUpdates).toHaveBeenCalledTimes(2);
+  updates?.stop();
 });

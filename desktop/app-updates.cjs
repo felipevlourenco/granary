@@ -2,20 +2,23 @@ const feed = "https://github.com/felipevlourenco/granary/releases/latest/downloa
 
 function startAppUpdates({
   updater, packaged, release, platform, arch,
+  onStatus = /** @type {((status: string) => void) | null} */ (null),
   startupDelay = 15_000, interval = 6 * 60 * 60 * 1000,
 }) {
   if (!packaged || !release || platform !== "darwin" || arch !== "arm64") return;
 
-  let busy = false;
-  let downloaded = false;
-  const finish = () => { busy = false; };
+  let status = "idle";
+  let stopped = false;
+  const setStatus = (next) => {
+    if (stopped || status === "ready" || next === status) return;
+    status = next;
+    onStatus?.(status);
+  };
   // An unavailable feed or a lost connection is normal for an offline app. Retry at the next check.
-  updater.on("error", finish);
-  updater.on("update-not-available", finish);
-  updater.on("update-downloaded", () => {
-    downloaded = true;
-    finish();
-  });
+  updater.on("error", () => setStatus("failed"));
+  updater.on("update-available", () => setStatus("downloading"));
+  updater.on("update-not-available", () => setStatus("current"));
+  updater.on("update-downloaded", () => setStatus("ready"));
   try {
     updater.setFeedURL({ url: feed, serverType: "json" });
   } catch {
@@ -23,9 +26,10 @@ function startAppUpdates({
   }
 
   function check() {
-    if (busy || downloaded) return;
-    busy = true;
-    try { updater.checkForUpdates(); } catch { finish(); }
+    if (stopped || status === "checking" || status === "downloading" || status === "ready") return;
+    clearTimeout(first);
+    setStatus("checking");
+    try { updater.checkForUpdates(); } catch { setStatus("failed"); }
   }
 
   const first = setTimeout(check, startupDelay);
@@ -33,9 +37,14 @@ function startAppUpdates({
   first.unref();
   timer.unref();
   // On macOS, Electron stages the signed update and applies it following a normal quit.
-  return () => {
-    clearTimeout(first);
-    clearInterval(timer);
+  return {
+    check,
+    status: () => status,
+    stop() {
+      stopped = true;
+      clearTimeout(first);
+      clearInterval(timer);
+    },
   };
 }
 

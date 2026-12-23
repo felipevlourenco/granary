@@ -37,6 +37,7 @@ let owner;
 let operation;
 let quitting = false;
 let quitReady = false;
+let appUpdates;
 let fx;
 let fxTick;
 
@@ -384,6 +385,12 @@ pickerHandler("picker:rename", (id, input) => runExclusive(async () => {
   }
 }));
 activeHandler("profile:info", (current) => ({ name: current.profile.name, kind: current.profile.kind }));
+activeHandler("updates:info", () => ({ version: app.getVersion(), status: appUpdates?.status() ?? "unavailable" }));
+activeHandler("updates:check", () => {
+  if (!appUpdates) return { error: "unavailable" };
+  appUpdates.check();
+  return { ok: true };
+});
 activeHandler("fx:status", fxStatus);
 activeHandler("fx:set-key", async (_current, key) => {
   const result = await fx?.setKey(key) ?? { error: "secureStorage" };
@@ -444,11 +451,17 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
   app.whenReady().then(async () => {
-    const stopAppUpdates = startAppUpdates({
+    appUpdates = startAppUpdates({
       updater: autoUpdater, packaged: app.isPackaged, release: granaryRelease === true,
       platform: process.platform, arch: process.arch,
+      onStatus: (status) => {
+        const window = active?.window;
+        if (!quitting && window && !window.isDestroyed()) {
+          window.webContents.send("updates:status", status);
+        }
+      },
     });
-    if (stopAppUpdates) app.once("before-quit", stopAppUpdates);
+    if (appUpdates) app.once("before-quit", appUpdates.stop);
     fx = await openFxRefresh({
       directory: join(root, "fx"),
       safeStorage: {

@@ -80,3 +80,7 @@
   font: inherit;
 }
 .settings__import [role="status"] { flex-basis: 100%; }
+
+.settings__update-status:not(:empty) {
+  display: block;
+}

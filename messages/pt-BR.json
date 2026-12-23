@@ -7,6 +7,17 @@
     "backupError": "Não foi possível salvar o backup. Verifique a pasta de destino e se os PDFs do perfil estão disponíveis.",
     "manage": "Trocar de perfil",
     "profile": "Perfil local",
+    "appUpdates": {
+      "title": "Granary",
+      "version": "Versão {version}",
+      "check": "Verificar atualizações",
+      "checking": "Verificando atualizações…",
+      "downloading": "Baixando a atualização…",
+      "current": "O Granary está atualizado.",
+      "ready": "Atualização pronta. Encerre e reabra o Granary para instalá-la.",
+      "failed": "Não foi possível verificar ou baixar a atualização. Tente de novo quando estiver online.",
+      "unavailable": "As atualizações do app não estão disponíveis nesta versão."
+    },
     "unavailable": "O seletor de perfis está indisponível.",
     "timeZone": "Fuso horário",
     "timeZoneHelp": "Deixe em branco para usar o fuso do dispositivo.",

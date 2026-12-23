@@ -71,6 +71,15 @@ test("settings language survives a reload", async () => {
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 });
 
+test("settings shows the running app version and explains when app updates are unavailable", async () => {
+  await openScreen("/configuracoes", "Settings");
+  const version = await app!.evaluate(({ app }) => app.getVersion());
+  expect(version).toMatch(/^\d+\.\d+\.\d+/);
+  await expect(page.getByText(`Version ${version}`, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Check for updates" })).toBeDisabled();
+  await expect(page.getByRole("status").filter({ hasText: "App updates are unavailable in this build." })).toBeVisible();
+});
+
 test("transaction filters combine, and the Transfer picker hides the app-only bill category", async () => {
   await openScreen("/transactions", "Transactions");
   const types = page.getByRole("group", { name: "Type" });
@@ -194,4 +203,33 @@ test("normal quit and relaunch reopen the same local ledger offline", async () =
   await expect(amount()).toContainText("37.25");
   await openScreen("/configuracoes", "Settings");
   await expect(page.getByRole("main").getByText("Finance verification", { exact: true })).toBeVisible();
+});
+
+test("the update button reports a check, a download, and a staged update", async () => {
+  // Use native updater responses without downloading a release into the test app.
+  await app!.evaluate(({ app, ipcMain }) => {
+    ipcMain.removeHandler("updates:info");
+    ipcMain.removeHandler("updates:check");
+    ipcMain.handle("updates:info", () => ({ version: app.getVersion(), status: "idle" }));
+    ipcMain.handle("updates:check", (event) => {
+      event.sender.send("updates:status", "checking");
+      return { ok: true };
+    });
+  });
+  await openScreen("/configuracoes", "Settings");
+  const check = page.getByRole("button", { name: "Check for updates" });
+  await check.click();
+  await expect(page.getByText("Checking for updates…", { exact: true })).toBeVisible();
+
+  await app!.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].webContents.send("updates:status", "downloading");
+  });
+  await expect(page.getByText("Downloading the update…", { exact: true })).toBeVisible();
+  await expect(check).toBeDisabled();
+
+  await app!.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].webContents.send("updates:status", "ready");
+  });
+  await expect(page.getByText("Update ready. Quit and reopen Granary to install it.", { exact: true })).toBeVisible();
+  await expect(check).toBeDisabled();
 });

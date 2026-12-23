@@ -7,6 +7,17 @@
     "backupError": "Could not save the profile backup. Check that the destination is writable and the profile’s PDFs are available.",
     "manage": "Switch profile",
     "profile": "Local profile",
+    "appUpdates": {
+      "title": "Granary",
+      "version": "Version {version}",
+      "check": "Check for updates",
+      "checking": "Checking for updates…",
+      "downloading": "Downloading the update…",
+      "current": "You’re up to date.",
+      "ready": "Update ready. Quit and reopen Granary to install it.",
+      "failed": "Couldn’t check for or download the update. Try again when you’re online.",
+      "unavailable": "App updates are unavailable in this build."
+    },
     "unavailable": "The profile picker is unavailable.",
     "timeZone": "Time zone",
     "timeZoneHelp": "Leave blank to follow the device time zone.",
