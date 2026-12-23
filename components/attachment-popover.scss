@@ -8,6 +8,9 @@
   --tintora-surface-popover: var(--tintora-color-white);
   --tintora-border-popover: var(--tintora-menu-border);
   color: var(--tintora-color-ink);
+  // Behind a budget actual the popover sits inside a number cell, and would take its right alignment and no-wrap.
+  text-align: start;
+  white-space: normal;
 }
 
 .actual-documents__link {
@@ -43,6 +46,7 @@
   inset-block: 0;
   inset-inline-start: 2px;
   margin-block: auto;
+  border-radius: var(--r-control); // the cell's
 }
 
 .year-line td[data-docs] .year-cell {

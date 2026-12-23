@@ -66,6 +66,14 @@ export function PlannedInvoicesDialog({ cell, invoiceId, categories = [], subjec
   const [view, setView] = useState<View>(fresh ? { kind: "form", invoice: null } : { kind: "list" });
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // Closing unmounts the dialog, so the Modal cannot hand the focus back: remember what had it (none while rendering on the server).
+  const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
+  const close = () => {
+    onClose();
+    requestAnimationFrame(() => {
+      if (opener?.isConnected) opener.focus();
+    });
+  };
   const words = (key: string) => (errors.has(key as never) ? errors(key as never) : t("failed"));
 
   const fetchInvoices = useCallback(
@@ -119,7 +127,7 @@ export function PlannedInvoicesDialog({ cell, invoiceId, categories = [], subjec
   let body: ReactNode;
   let actions: ReactNode;
   if (view.kind === "form") {
-    body = <InvoiceEditor key={view.invoice?.id ?? "new"} invoice={view.invoice} cell={cell ?? null} categories={categories} maxBytes={maxBytes} onSaved={async () => { if (fresh) return onClose(); await reload(); back(); }} onBack={fresh ? onClose : back} onProblem={setProblem} />;
+    body = <InvoiceEditor key={view.invoice?.id ?? "new"} invoice={view.invoice} cell={cell ?? null} categories={categories} maxBytes={maxBytes} onSaved={async () => { if (fresh) return close(); await reload(); back(); }} onBack={fresh ? close : back} onProblem={setProblem} />;
   } else if (view.kind === "cancel") {
     const { invoice } = view;
     body = <p>{t("cancelText", { title: invoice.title })}</p>;
@@ -135,7 +143,7 @@ export function PlannedInvoicesDialog({ cell, invoiceId, categories = [], subjec
     actions = (
       <>
         <Button variant="secondary" onClick={back} data-autofocus>{t("keep")}</Button>
-        <Button variant="primary" className="button--destructive" loading={busy} onClick={() => run(removeInvoice(invoice.id), onClose)}>{t("deleteGo")}</Button>
+        <Button variant="primary" className="button--destructive" loading={busy} onClick={() => run(removeInvoice(invoice.id), close)}>{t("deleteGo")}</Button>
       </>
     );
   } else if (view.kind === "settle") {
@@ -200,7 +208,7 @@ export function PlannedInvoicesDialog({ cell, invoiceId, categories = [], subjec
     );
     actions = (
       <>
-        <Button variant="secondary" onClick={onClose}>{t("close")}</Button>
+        <Button variant="secondary" onClick={close}>{t("close")}</Button>
         {cell && <Button variant="primary" onClick={() => setView({ kind: "form", invoice: null })}>{t("add")}</Button>}
       </>
     );
@@ -208,7 +216,7 @@ export function PlannedInvoicesDialog({ cell, invoiceId, categories = [], subjec
 
   return (
     <>
-      <Modal open={view.kind !== "create"} onClose={onClose} title={title} closeLabel={t("close")} size="lg" actions={actions}>
+      <Modal open={view.kind !== "create"} onClose={close} title={title} closeLabel={t("close")} size="lg" actions={actions}>
         {problem && <Alert status="error">{problem}</Alert>}
         <div className="planned-invoices">{body}</div>
       </Modal>
@@ -274,7 +282,7 @@ function InvoiceRow({ invoice, money, locale, busy, onEdit, onCancel, onDelete, 
         {invoice.differenceCents ? ` · ${t("difference", { amount: money(Math.abs(invoice.differenceCents)) })}` : ""}
       </p>
       {invoice.settledReason && <p className="planned-invoice__meta">{invoice.settledReason}</p>}
-      <h4>{t("payments")}</h4>
+      <h3 className="planned-invoices__section">{t("payments")}</h3>
       {invoice.payments.length === 0 ? (
         <p className="planned-invoice__meta">{t("noPayments")}</p>
       ) : (
@@ -289,7 +297,7 @@ function InvoiceRow({ invoice, money, locale, busy, onEdit, onCancel, onDelete, 
       )}
       {invoice.documents.length > 0 && (
         <>
-          <h4>{t("documents")}</h4>
+          <h3 className="planned-invoices__section">{t("documents")}</h3>
           <AttachmentList documents={invoice.documents} onDelete={onDeleteDocument} disabled={busy} />
         </>
       )}
@@ -373,7 +381,7 @@ function InvoiceEditor({ invoice, cell, categories, maxBytes, onSaved, onBack, o
           </>
         )}
         <div className="wide planned-invoices__documents">
-          <h4>{t("documents")}</h4>
+          <h3 className="planned-invoices__section">{t("documents")}</h3>
           {invoice && invoice.documents.length > 0 && <AttachmentList documents={invoice.documents} />}
           <DocumentUploadField
             maxBytes={maxBytes}

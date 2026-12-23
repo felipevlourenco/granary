@@ -1,0 +1,92 @@
+@use "../styles/breakpoints" as *;
+
+// The loading state of Transactions and Budget (PL-04): the head's rows, the summary band and the list card at the sizes the
+// page draws them, for a person with data (the head then has the "updated" line), so the content lands where the blocks were.
+.page-skeleton {
+  .page-head > div:first-child {
+    min-height: 50px;
+
+    @include below-tablet {
+      min-height: 62px;
+    }
+  }
+
+  .page-head__controls {
+    flex: 1 1 auto;
+  }
+
+  // Tintora sizes a skeleton with one class: two here.
+  .tintora-skeleton {
+    &.page-skeleton__period {
+      width: 320px;
+      height: 36px;
+    }
+
+    &.page-skeleton__year {
+      width: 160px;
+      height: 36px;
+    }
+
+    &.page-skeleton__view {
+      width: 244px;
+      height: 36px;
+      margin-inline-start: auto;
+    }
+
+    &.page-skeleton__search {
+      width: 240px;
+      height: 36px;
+    }
+
+    &.page-skeleton__new {
+      width: 170px;
+      height: 40px;
+    }
+
+    &.page-skeleton__band {
+      height: 113px;
+    }
+
+    @include below-tablet {
+      &.page-skeleton__period,
+      &.page-skeleton__year,
+      &.page-skeleton__search {
+        width: 100%;
+        height: 44px;
+      }
+
+      &.page-skeleton__new {
+        height: 44px;
+      }
+
+      &.page-skeleton__view {
+        display: none;
+      }
+
+      &.page-skeleton__band {
+        height: 276px;
+      }
+    }
+  }
+}
+
+// Search and New: at the end of the row, or one under the other on a phone.
+.page-skeleton__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+
+  @include below-tablet {
+    width: 100%;
+  }
+}
+
+// A phone's Budget has no band.
+.page-skeleton--budget .tintora-skeleton.page-skeleton__band {
+  @include below-tablet {
+    display: none;
+  }
+}

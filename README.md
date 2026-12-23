@@ -68,9 +68,11 @@ Open `out/Granary-darwin-arm64/Granary.app`. The development bundle includes Ele
 
 To test with a separate registry and profile directory, launch the bundle's executable with `--user-data-dir=/absolute/path/to/empty-directory`.
 
+Run `pnpm test` for the unit and profile database checks. Run `pnpm build` followed by `pnpm test:e2e` to exercise the app in the bundled Electron with a disposable demo profile.
+
 ## One-time transfer from Granaflow
 
-Run the exporter from this repository on an operator machine with Node.js 24 and the locked dependencies from `pnpm install --frozen-lockfile`. Use a synthetic Granaflow database for the first run. The exporter expects the Granaflow ledger schema through migration `0031_notification_reads`.
+Run the exporter from this repository on an operator machine with Node.js 24 and the locked dependencies from `pnpm install --frozen-lockfile`. Use a synthetic Granaflow database for the first run. The exporter supports Granaflow ledgers with `0031_notification_reads` or `0032_category_paid_once`. It preserves monthly payment settings when present.
 
 Set `GRANAFLOW_TRANSFER_DATABASE_URL` to a direct PostgreSQL connection for a read-only role. For hosted PDFs, set `GRANAFLOW_TRANSFER_S3_ENDPOINT` to the HTTPS origin and supply `GRANAFLOW_TRANSFER_S3_BUCKET`, `GRANAFLOW_TRANSFER_S3_ACCESS_KEY_ID`, and `GRANAFLOW_TRANSFER_S3_SECRET_ACCESS_KEY` for read-only access. `GRANAFLOW_TRANSFER_S3_REGION` defaults to `auto`. For a synthetic or already-downloaded fixture directory, pass `--pdf-dir` pointing to the directory containing `ready/<storage-key>` files.
 

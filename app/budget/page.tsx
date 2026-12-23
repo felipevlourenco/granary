@@ -15,7 +15,7 @@ import type { View } from "@/components/budget-year-grid";
 import { FirstRun, SetupHelp } from "@/components/empty-card";
 import { PageHead } from "@/components/page-head";
 import { PageShell } from "@/components/page-shell";
-import { MonthSelector, QuerySelect } from "@/components/month-selector";
+import { MonthChips, QuerySelect, YearNav } from "@/components/month-selector";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { dashboardAccounts, getAccountBalances, getLastUpdated } from "@/lib/domain/balances";
@@ -29,11 +29,11 @@ import { appNow } from "@/lib/now";
 import { groupColors } from "@/lib/group-colors";
 
 // Orçamento's tour (T139): each step's copy is `tour.budget.<key>Title` and `Body`. The year grid is there from a tablet up and
-// the month view below it, so a step lists the grid's spot first and the month view's second (the fold step has none on a phone: a centered card).
+// the month view below it, so a step lists the grid's spot first and the month view's second (one part of it: the whole month is taller than the screen).
 const TOUR: TourStep[] = [
-  { key: "view", targets: ['[data-tour="budget-view"]', '[data-tour="budget-month"]'] },
+  { key: "view", targets: ['[data-tour="budget-view"]', '[data-tour="budget-month"] thead'] },
   { key: "cell", targets: ['[data-tour="budget-cell"]', '[data-tour="budget-value"]'] },
-  { key: "fold", targets: ['[data-tour="budget-fold"]'] },
+  { key: "fold", targets: ['[data-tour="budget-fold"]', '[data-tour="budget-month"] .month-chips'] },
   { key: "balances", targets: [".budget-dial .balance-dial", '[data-tour="budget-balances"]'] },
 ];
 
@@ -108,9 +108,10 @@ export default async function BudgetPage({ searchParams }: PageProps<"/budget">)
         isCurrentYear={year === now.getFullYear()}
         canCopy={budgetYears.includes(year - 1)}
         mobileBalances={<BudgetBalances accounts={accounts} bills={bills} />}
+        monthChips={<MonthChips month={month} closedMonths={closedMonths} keep={{ year: String(year), ...keepView }} />}
         lastUpdated={lastUpdated}
         selectors={
-          <>
+          <YearNav year={year} years={years} keep={{ month, ...keepView }}>
             <QuerySelect
               name="year"
               label={t("year")}
@@ -118,8 +119,7 @@ export default async function BudgetPage({ searchParams }: PageProps<"/budget">)
               options={years.map((y) => ({ value: String(y), label: String(y) }))}
               keep={{ month, ...keepView }}
             />
-            <span className="budget__month-select"><MonthSelector month={month} available={[...MONTH_KEYS]} closedMonths={closedMonths} keep={{ year: String(year), ...keepView }} /></span>
-          </>
+          </YearNav>
         }
       />
       <div className="budget-dial">

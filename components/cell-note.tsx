@@ -36,11 +36,11 @@ interface MenuProps {
   x: number;
   y: number;
   label: string;
-  items: { label: string; run: () => void }[];
+  items: { label: string; run: () => void; destructive?: boolean }[];
   onClose: (refocus: boolean) => void;
 }
 
-/** The right-click menu of a cell: arrows move, Escape, Tab and a press elsewhere close it. */
+/** The right-click menu of a cell: arrows move, Escape, Tab and a press elsewhere close it. It opens at a point, which Tintora's `Menu` (it needs a button) can't do, so it wears Tintora's menu classes. */
 export function CellMenu({ x, y, label, items, onClose }: MenuProps) {
   const ref = useFloating<HTMLDivElement>(x, y, () => onClose(false));
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -53,10 +53,19 @@ export function CellMenu({ x, y, label, items, onClose }: MenuProps) {
     event.preventDefault();
   };
   return (
-    <div ref={ref} popover="manual" role="menu" aria-label={label} className="cell-menu on-card" onKeyDown={onKeyDown} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={ref} popover="manual" role="menu" aria-label={label} className="cell-menu tintora-menu on-card" onKeyDown={onKeyDown} onContextMenu={(e) => e.preventDefault()}>
       {items.map((item, i) => (
-        <button key={item.label} type="button" role="menuitem" tabIndex={-1} data-autofocus={i === 0 || undefined} onClick={item.run}>
-          {item.label}
+        <button
+          key={item.label}
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          className={item.destructive ? "tintora-menu__item tintora-menu__item--destructive" : "tintora-menu__item"}
+          data-autofocus={i === 0 || undefined}
+          onClick={item.run}
+          onMouseEnter={(event) => event.currentTarget.focus()}
+        >
+          <span className="tintora-menu__label">{item.label}</span>
         </button>
       ))}
     </div>

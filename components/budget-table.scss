@@ -29,8 +29,9 @@
   }
 }
 
-// On the page, not on a card: a cream pill like the other controls, in both themes.
+// On the page, not on a card: a cream pill like the other controls, in both themes. A chip's ring is drawn on the pill: the card's.
 .page-head--budget .budget-head__view .query-chips {
+  --tintora-focus: var(--tintora-color-accent-deep);
   background: var(--tintora-surface-card);
   box-shadow: var(--tintora-shadow-card);
 }
@@ -197,9 +198,9 @@
   align-items: center;
   justify-content: space-between;
   padding-inline-end: 16px;
-  border: 1px solid var(--status-warn-border);
+  border: 1px solid var(--tintora-status-warning-border);
   border-radius: var(--tintora-radius-20);
-  background: var(--status-warn-tint);
+  background: var(--tintora-status-warning-bg);
 }
 
 .budget-notice > .tintora-alert {
@@ -294,8 +295,8 @@
 }
 
 .budget__table th .tintora-button {
-  min-height: 32px;
-  margin-block-start: 2px;
+  min-height: 44px; // the phone's tap target; the negative margins keep the row as short as a 32px button would
+  margin-block: -4px -8px;
   margin-inline-start: -8px; // the label, not the button's edge, lines up with the name
   padding-inline: 8px;
   color: var(--accent-ink);

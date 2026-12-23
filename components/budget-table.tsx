@@ -16,6 +16,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
     type ReactNode,
     useEffect,
+    useId,
     useRef,
     useState,
     useTransition,
@@ -85,6 +86,14 @@ function PhoneValue({ row, label, onSave }: ValueProps) {
     const [error, setError] = useState<string>();
     const [saving, startSaving] = useTransition();
     const done = useRef(false); // Enter or Esc already decided: the blur that follows is not a second save
+    const byKey = useRef(false); // closed by Enter or Esc, not by leaving: the focus goes back to the value
+    const button = useRef<HTMLButtonElement>(null);
+    const errorId = useId();
+    useEffect(() => {
+        if (editing || !byKey.current) return;
+        byKey.current = false;
+        if (document.activeElement === document.body) button.current?.focus();
+    }, [editing]);
 
     const finish = (value: string) => {
         if (done.current) return;
@@ -107,6 +116,7 @@ function PhoneValue({ row, label, onSave }: ValueProps) {
     if (!editing)
         return (
             <button
+                ref={button}
                 type="button"
                 className="budget__value"
                 aria-label={t('tapToEdit', { label, value: formatEuro(row.cents, locale) })}
@@ -125,24 +135,31 @@ function PhoneValue({ row, label, onSave }: ValueProps) {
                 className="budget__input"
                 aria-label={label}
                 aria-invalid={error ? true : undefined}
+                aria-describedby={error ? errorId : undefined}
                 inputMode="decimal"
                 autoComplete="off"
                 defaultValue={formatAmountInput(row.cents, locale)}
-                disabled={saving}
+                readOnly={saving} // not disabled, which would drop the focus
+                aria-busy={saving || undefined}
                 // biome-ignore lint/a11y/noAutofocus: opened by the user's tap
                 autoFocus
                 onFocus={(e) => e.currentTarget.select()}
-                onChange={() => setError(undefined)}
+                onChange={() => {
+                    byKey.current = false;
+                    setError(undefined);
+                }}
                 onKeyDown={(e) => {
+                    if (saving || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+                    byKey.current = true;
                     if (e.key === 'Enter') finish(e.currentTarget.value);
-                    if (e.key === 'Escape') {
+                    else {
                         done.current = true;
                         setEditing(false);
                     }
                 }}
                 onBlur={(e) => finish(e.currentTarget.value)}
             />
-            {error && <div className="budget__error" role="alert">{error}</div>}
+            {error && <div id={errorId} className="budget__error" role="alert">{error}</div>}
         </>
     );
 }
@@ -167,6 +184,7 @@ interface Props {
     isCurrentYear: boolean;
     canCopy: boolean; // the year before has entries
     mobileBalances?: ReactNode; // the phone-only balances disclosure; optional so BudgetTable renders without it
+    monthChips?: ReactNode; // the phone-only month row (the page builds it: it knows the closed months); optional for the same reason
     selectors: ReactNode;
     lastUpdated?: string | null;
 }
@@ -192,6 +210,7 @@ export function BudgetTable({
     isCurrentYear,
     canCopy,
     mobileBalances,
+    monthChips,
     selectors,
     lastUpdated,
 }: Props) {
@@ -271,6 +290,7 @@ export function BudgetTable({
     const monthIndex = monthNumber - 1;
     const showSpent = monthIndex < realUpTo || monthIndex === currentMonth;
     const spentOf = (set: BudgetLine[]) => set.reduce((total, l) => total + (real[l.categoryId]?.[monthIndex] ?? 0), 0);
+    const focusValue = (categoryId: number) => phone.current?.querySelector<HTMLElement>(`[data-category="${categoryId}"] .budget__value`)?.focus();
     const groups = [...new Set(lines.map((l) => l.group))].map((group) => ({
         group,
         lines: lines.filter((l) => l.group === group),
@@ -341,20 +361,20 @@ export function BudgetTable({
 
             <SaveStatus notice={notice} />
             {!hasBudget && (
-        // Tintora's Alert has no slot on its right: the wrapper draws the box,
-        // with the copy as a primary button next to the text (as on the canvas).
-        <div className="budget-notice">
-          <Alert status="warning" title={t('none', { year: String(year) })}>
-            {canCopy ? t('noneCopy', { previous: String(year - 1) }) : t('noneSet')}
-          </Alert>
-          {canCopy && (
-            <Button variant="primary" loading={copying} onClick={copy}>
-              {t('copy', { previous: String(year - 1) })}
-            </Button>
-          )}
-        </div>
-      )}
-      {copyMessage && <Alert status="error">{copyMessage}</Alert>}
+                // Tintora's Alert has no slot on its right: the wrapper draws the box in the Alert's own warning
+                // colours, with the copy as a primary button next to the text (as on the canvas).
+                <div className="budget-notice">
+                    <Alert status="warning" title={t('none', { year: String(year) })}>
+                        {canCopy ? t('noneCopy', { previous: String(year - 1) }) : t('noneSet')}
+                    </Alert>
+                    {canCopy && (
+                        <Button variant="primary" loading={copying} onClick={copy}>
+                            {t('copy', { previous: String(year - 1) })}
+                        </Button>
+                    )}
+                </div>
+            )}
+            {copyMessage && <Alert status="error">{copyMessage}</Alert>}
 
             {invoices && invoiceRow && (
                 <PlannedInvoicesDialog cell={{ categoryId: invoiceRow.categoryId, year, month: monthNumber }} subject={`${invoiceRow.subgroup}, ${monthLabel(month, locale)}`} maxBytes={invoices.maxBytes} onClose={closeInvoices} />
@@ -362,6 +382,7 @@ export function BudgetTable({
             <BudgetYearGrid key={year} lines={yearLines} year={year} closedMonths={closedMonths} currentMonth={currentMonth} view={view} real={real} folded={folded} writeFolded={writeFolded} documentCounts={documentCounts} invoices={invoices} realUpTo={realUpTo} today={today} savedRows={savedRows} onSaved={announce} colors={colors} />
 
             <div ref={phone} className="budget__month" data-tour="budget-month">
+                {monthChips}
                 {mobileBalances}
                 <p className="budget__intro">
                     {t('monthIntro', {
@@ -407,6 +428,7 @@ export function BudgetTable({
                                     {invoices && (
                                         <Button variant="ghost" size="small" onClick={() => setInvoiceRow(row)}>
                                             {t('invoices', { count: invoices.counts[row.categoryId]?.[monthNumber - 1] ?? 0 })}
+                                            <span className="visually-hidden">, {row.subgroup}</span>
                                         </Button>
                                     )}
                                     {showSpent && <SpentLine planned={row.cents} spent={spentOf([row])} income={row.kind === 'income'} size="sub" />}
@@ -415,7 +437,7 @@ export function BudgetTable({
                                     {closedMonths.includes(monthNumber) ? (
                                         <span title={t("monthClosed")}>{money(row.cents)}</span>
                                     ) : <PhoneValue
-                                        key={`${row.categoryId}:${month}:${row.cents}`}
+                                        key={`${row.categoryId}:${month}`}
                                         row={row}
                                         label={t('valueOf', { category: row.subgroup, month: monthLabel(month, locale) })}
                                         onSave={(cents) => save(row, cents)}
@@ -436,10 +458,10 @@ export function BudgetTable({
                                 <tr key={`${row.categoryId}:offer`} className="budget__offer-row">
                                     <td colSpan={2}>
                                         <div className="budget__offer">
-                                            <Button variant="primary" size="small" loading={applying} onClick={applyToLater}>
+                                            <Button variant="primary" size="small" loading={applying} onClick={() => { focusValue(row.categoryId); applyToLater(); }}>
                                                 {t('applyLater', { from: monthAbbr(MONTH_KEYS[monthNumber], locale), to: monthAbbr('dez', locale) })}
                                             </Button>
-                                            <Button variant="secondary" size="small" onClick={() => setOffer(undefined)}>
+                                            <Button variant="secondary" size="small" onClick={() => { focusValue(row.categoryId); setOffer(undefined); }}>
                                                 {t('onlyThis', { month: monthInText(month, locale) })}
                                             </Button>
                                         </div>

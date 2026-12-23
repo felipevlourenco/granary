@@ -17,6 +17,7 @@ export interface CategoryRow {
   planned: number; // months with a Previsto other than zero
   own: boolean; // written by the app (bill payment, transfers like Saque): renamed, never archived or deleted
   locked: boolean; // has launches, a Previsto or a planned invoice: the type can no longer change
+  paidOnce: boolean;
 }
 
 export interface GroupRow {
@@ -57,6 +58,7 @@ export async function getCategoriesPage(db: Db, userId: UserId): Promise<Categor
       launches: l,
       planned: p,
       own: c.role !== null || c.kind === "transfer",
+      paidOnce: c.paidOnce,
       locked: l > 0 || p > 0 || (invoiced.find((x) => x.id === c.id)?.n ?? 0) > 0,
     };
   });
@@ -134,7 +136,7 @@ export async function createCategory(db: Db, userId: UserId, input: CategoryInpu
   const code = await nextCode(db, userId, await letterFor(db, userId, group.id, group.name));
   const [made] = await db
     .insert(categories)
-    .values({ userId, groupId: group.id, code, name: input.name, kind: input.kind, sortOrder: (await lastOrder(db, group.id)) + 1 })
+    .values({ userId, groupId: group.id, code, name: input.name, kind: input.kind, sortOrder: (await lastOrder(db, group.id)) + 1, paidOnce: input.kind === "expense" && !!input.paidOnce })
     .returning({ id: categories.id });
   return { ok: true, id: made.id, name: input.name, group: group.name, groupId: group.id };
 }
@@ -142,6 +144,13 @@ export async function createCategory(db: Db, userId: UserId, input: CategoryInpu
 async function find(db: Db, userId: UserId, id: number) {
   const [row] = await db.select().from(categories).where(and(eq(categories.id, id), ownedBy(categories.userId, userId)));
   return row;
+}
+
+/** A bill paid once a month (rent, internet): the pace then says paid or not. */
+export async function setPaidOnce(db: Db, userId: UserId, id: number, paidOnce: boolean): Promise<void> {
+  await db.update(categories).set({ paidOnce }).where(and(
+    eq(categories.id, id), ownedBy(categories.userId, userId), eq(categories.kind, "expense"), isNull(categories.role),
+  ));
 }
 
 /** Renames; the name stays unique in its group. */
@@ -189,7 +198,7 @@ export async function setCategoryKind(db: Db, userId: UserId, id: number, kind: 
   if ((target.name === INCOME_GROUP_NAME) !== (kind === "income")) return fail("incomeVsExpenseGroups");
   const [clash] = await db.select({ id: categories.id }).from(categories).where(and(eq(categories.groupId, target.id), sameName(categories.name, category.name)));
   if (clash) return fail("categoryExists", { values: { name: category.name, group: target.name } });
-  await db.update(categories).set({ kind, groupId: target.id, sortOrder: (await lastOrder(db, target.id)) + 1 }).where(eq(categories.id, id));
+  await db.update(categories).set({ kind, paidOnce: false, groupId: target.id, sortOrder: (await lastOrder(db, target.id)) + 1 }).where(eq(categories.id, id));
   return { ok: true };
 }
 

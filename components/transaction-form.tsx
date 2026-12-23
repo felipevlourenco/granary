@@ -11,7 +11,7 @@ import { discardDocument } from "@/lib/documents-upload";
 import { type SaveState, saveTransaction } from "@/app/transactions/actions";
 import { CURRENCY_SYMBOL, type Currency } from "@/lib/currency";
 import { billsLine } from "@/lib/domain/parcelas";
-import { methodsFor, pickedAfterSwitch, TRANSACTION_TYPES, type TransactionType } from "@/lib/domain/transaction-type";
+import { methodsFor, pickableCategories, pickedAfterSwitch, TRANSACTION_TYPES, type TransactionType } from "@/lib/domain/transaction-type";
 import type { CategoryOption, MethodOption } from "@/lib/domain/transactions";
 import { TRANSFER_METHOD } from "@/lib/schemas/payment-method.schema";
 import { fieldErrors, parseAmountCents, transactionSchema, translateErrors } from "@/lib/schemas/transaction.schema";
@@ -211,7 +211,7 @@ export function TransactionForm({ open, defaultDate, categories, methods, accoun
             <CategoryCombobox
               label={t("category")}
               name="categoryId"
-              options={categories.filter((c) => !c.archived)}
+              options={pickableCategories(categories, payment?.categoryId)}
               type={offered}
               value={category}
               onValueChange={(next, createdKind) => {

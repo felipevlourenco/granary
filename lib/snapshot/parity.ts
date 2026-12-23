@@ -52,7 +52,8 @@ export async function collectParity(db: Db, owner: UserId, day: string) {
     const date = new Date(2000, month, 1, 12);
     date.setFullYear(year);
     if (year !== previousYear) {
-      planned = await getBudgetYear(db, owner, year);
+      // Payment frequency does not enter the financial totals and may be absent on older web databases.
+      planned = await getBudgetYear(db, owner, year, { includePaidOnce: false });
       actual = await getRealByCategory(db, owner, year);
       previousYear = year;
     }

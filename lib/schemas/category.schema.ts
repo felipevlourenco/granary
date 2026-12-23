@@ -16,6 +16,7 @@ export const categorySchema = z
     kind: z.enum(["income", "expense"], "kindRequired"),
     groupId: z.coerce.number().int().positive().optional().catch(undefined),
     newGroup: z.string().trim().max(60, "max60").optional(),
+    paidOnce: z.stringbool().optional(), // expenses only
   })
   .superRefine((v, ctx) => {
     if (v.kind === "expense" && !v.groupId && !v.newGroup) ctx.addIssue({ code: "custom", path: ["groupId"], message: "groupRequired" });

@@ -57,6 +57,8 @@ export async function exportGranaflowTransfer(
         display_order: sql`id::bigint`, source_namespace: sql`${sourceNamespace}::text`, source_key: sql`id::text`,
       } : spec.name === "documents" ? {
         storage_key: sql`${JSON.stringify(localKeys)}::jsonb ->> storage_key`,
+      } : spec.name === "categories" ? {
+        paid_once: sql`coalesce((to_jsonb(categories) ->> 'paid_once')::boolean, false)`,
       } : undefined;
       const records = await dumpRows(tx, spec, owner, overrides);
       // Source identities span all web owners. Fresh desktop sequences advance from this owner's restored rows.

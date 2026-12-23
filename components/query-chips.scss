@@ -14,6 +14,7 @@
 }
 
 .query-chips {
+  position: relative; /* a row that scrolls sideways holds its chips' .visually-hidden text: it would widen the page */
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -22,6 +23,26 @@
 /* Tintora's selected chip is white: on the cream card it needs the accent tint to show. */
 .query-chips .tintora-chip[aria-pressed="true"] {
   background: var(--tintora-tint-accent);
+}
+
+/* The phone's months: one row that scrolls sideways, the picked one ink. The padding keeps a chip's focus ring from being cut off by the scroll box. */
+.month-chips .query-chips {
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: -4px -4px 4px;
+  padding: 4px;
+  overflow-x: auto;
+
+  .tintora-chip {
+    flex: none;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .tintora-chip[aria-pressed="true"] {
+    background: var(--tintora-color-ink);
+    color: var(--tintora-surface-card);
+  }
 }
 
 /* A choice of view: the chips share one track, and the one picked is ink. */
@@ -66,14 +87,16 @@ a.tintora-tab {
   text-decoration: none;
 }
 
-/* The period's selectors between the two chevrons. */
-.month-nav {
+/* The period's selectors between the two chevrons (the Budget's year select too). */
+.month-nav,
+.year-nav {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.month-nav .month-nav__arrow {
+.month-nav .month-nav__arrow,
+.year-nav .month-nav__arrow {
   aspect-ratio: 1;
   padding-inline: 0;
 }

@@ -117,8 +117,9 @@
   --row-tint: color-mix(in srgb, var(--tintora-color-ink) 5%, transparent);
 }
 
-/* A band keeps its tint across the current month's column. */
-.year-grid :is(.year-group, .year-balance) [data-current] {
+/* A band, and the row a deep link lands on, keep their tint across the current month's column.
+   (:where keeps the group and balance rows' specificity, so hover still wins on them.) */
+.year-grid :is(.year-group, .year-balance, .year-line:where([data-target])) [data-current] {
   background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), var(--tintora-tint-accent);
 }
 
@@ -280,9 +281,11 @@
   translate: 0 -50%;
 }
 
+/* The edited cell: cream, a 2px accent-deep ring, radius 8. An outline, so forced colours keep it. */
 .year-cell__input {
   background: var(--tintora-surface-card);
-  @include focus-ring(0);
+  outline: 2px solid var(--tintora-color-accent-deep);
+  outline-offset: 0;
 }
 
 .year-cell__input[aria-invalid="true"] {
@@ -299,18 +302,6 @@
   white-space: nowrap;
 }
 
-/* The year grid shows every month: the month picker is for the phone's month view only. */
-.budget__month-select {
-  display: contents;
-}
-
-@include from-tablet {
-  .budget__month-select {
-    display: none;
-  }
-}
-
-.year-status,
 .year-legend {
   margin: 0;
   color: var(--tintora-text-on-card-muted);
@@ -509,4 +500,21 @@
 /* T189: the PDF count is placed against the cell's left edge (see .year-docs), so the cell must hold it. */
 .year-line td {
   position: relative;
+}
+
+/* BU-V12, after a save before December: the offer to repeat the value, above the grid. A tinted bar like the phone's. */
+.year-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--tintora-radius-12);
+  background: var(--tintora-tint-accent);
+}
+
+/* The words and the two buttons sit together at the start: on a wide grid the choice stays beside what it is about. */
+.year-offer__text {
+  margin: 0 8px 0 0;
+  font: var(--tintora-font-caption);
 }

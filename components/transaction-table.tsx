@@ -6,18 +6,20 @@ import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/locales";
 import { ShortcutsLegend } from "./shortcuts-legend";
 import { type CSSProperties, type ReactNode, startTransition, useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from "react";
-import { Alert, Button, Card, IconButton, Modal, Table, Tag } from "tintora";
+import { Alert, Button, Card, EmptyState, IconButton, Modal, Table, Tag } from "tintora";
 import { deleteTransaction, saveTransactionField } from "@/app/transactions/actions";
 import { parcelas, shortBillMonth } from "@/lib/domain/parcelas";
 import type { MonthKey } from "@/lib/domain/reference-month";
+import { pickableCategories } from "@/lib/domain/transaction-type";
 import type { CategoryOption, DescriptionSuggestion, MethodOption, Option, TransactionRow } from "@/lib/domain/transactions";
 import { CURRENCY_SYMBOL, type Currency } from "@/lib/currency";
-import { dayTotal, formatDate, formatDay, formatMoney, formatSignedMoney } from "@/lib/format";
+import type { TransactionType } from "@/lib/domain/transaction-type";
+import { dayTotal, formatDate, formatDay, formatMoney, formatSignedMoney, monthInText } from "@/lib/format";
 import { parseAmountCents, type TransactionField } from "@/lib/schemas/transaction.schema";
 import { EntryRow } from "./entry-row";
 import { gridTarget, moveCursor, useWideScreen } from "./grid-cursor";
 import { InlineField } from "./inline-field";
-import { MonthEmptyAlert } from "./month-empty-alert";
+import { InboxIcon } from "./empty-card";
 import { PageHead } from "./page-head";
 import { TRANSFER_METHOD } from "@/lib/schemas/payment-method.schema";
 import { UNDO_SECONDS } from "@/lib/transaction-undo";
@@ -64,18 +66,15 @@ function climbToEntry(event: React.KeyboardEvent<HTMLElement>) {
   entry.focus();
 }
 
-/** Under a card purchase's amount: its parcelas and bills ("3x jan/27–mar/27", "fatura jan/27"); null off a card. */
-function billsNote(row: TransactionRow, methods: MethodOption[], locale: Locale, billOf: (month: string) => string): ReactNode {
+/** The note under a card purchase's amount: its parcelas and bills ("3x · jan/27–mar/27", "fatura jan/27"); null off a card. */
+function billsNote(row: TransactionRow, methods: MethodOption[], locale: Locale, billOf: (month: string) => string): string | null {
   const startsOn = methods.find((m) => m.value === row.paymentMethodCode)?.startsOn;
   if (!startsOn) return null;
-  const chip = row.installments > 1 && <Tag size="small" variant="card">{row.installments}x</Tag>;
-  if (row.date < startsOn) return chip || null; // before the card's bills: no bill to name
+  const times = row.installments > 1 ? `${row.installments}x` : null;
+  if (row.date < startsOn) return times; // before the card's bills: no bill to name
   const months = parcelas(row.date, row.amountCents, row.installments).map((p) => shortBillMonth(p.month, locale));
-  return (
-    <>
-      {chip} {months.length === 1 ? billOf(months[0]) : `${months[0]}–${months.at(-1)}`}
-    </>
-  );
+  const bills = months.length === 1 ? billOf(months[0]) : `${months[0]}–${months.at(-1)}`;
+  return times ? `${times} · ${bills}` : bills;
 }
 
 /** One field's new value, typed in a cell: shown at once while it saves. */
@@ -106,6 +105,7 @@ interface Props {
   closed: boolean;
   closures: Month[];
   month: MonthKey;
+  type?: TransactionType; // TX-V05: the kind filter, when one is picked (`rows` is already filtered): an empty list says so
   defaultDate: string; // a new transaction's date
   today: string; // ISO: its day header says so
   colors: Record<string, string>; // the row squares', by expense group name (groupColors)
@@ -115,7 +115,8 @@ interface Props {
   suggestions: DescriptionSuggestion[]; // descriptions used before, for the entry row (T43)
   lastUpdated: string | null;
   selector: ReactNode; // the period stepper and month close, in the page head
-  filter?: ReactNode; // the card chips and the selected card’s bill above the rows
+  filter?: ReactNode; // transaction type and card controls above the rows
+  bill?: ReactNode; // the selected card's bill below the toolbar
   search: ReactNode; // the search box
   summary?: ReactNode; // TX-V04: the month's figures, between the head and the list card; absent while searching
   matches?: number; // set while searching: how many entries match; `rows` holds the newest of them (T114)
@@ -124,9 +125,10 @@ interface Props {
 }
 
 /** The month's transactions, or a search's matches, under one header a day: add in a form, edit a field in place (click it), delete (asks first). */
-export function TransactionTable({ rows, closed, closures, month, defaultDate, today, colors, categories, methods, accounts, suggestions, lastUpdated, selector, filter, search, summary, matches, documents }: Props) {
+export function TransactionTable({ rows, closed, closures, month, type, defaultDate, today, colors, categories, methods, accounts, suggestions, lastUpdated, selector, filter, bill, search, summary, matches, documents }: Props) {
   const searching = matches !== undefined;
   const t = useTranslations("transactions");
+  const tMonths = useTranslations("months");
   const closedMessage = useTranslations("transactionErrors")("monthClosed");
   const isLocked = (row: TransactionRow) => closures.some(({ year, month }) => row.date.startsWith(`${year}-${String(month).padStart(2, "0")}-`));
   const locale = useLocale() as Locale;
@@ -136,6 +138,7 @@ export function TransactionTable({ rows, closed, closures, month, defaultDate, t
   const [editing, setEditing] = useState<{ id: number; field: TransactionField; typed?: string } | null>(null); // one cell at a time
   const [cursor, setCursor] = useState<string>(); // the selected cell's "<id>:<field>" (wide screens)
   const wide = useWideScreen();
+  const editHint = wide && !searching && !closed && rows.length > 0; // TX-V06: only where a click edits a value (a closed month's are locked)
   const [deleting, setDeleting] = useState<TransactionRow | null>(null);
   const [removing, startRemoving] = useTransition();
   const [refused, setRefused] = useState<string | null>(null); // why the delete didn't happen (a paid card bill)
@@ -337,17 +340,32 @@ export function TransactionTable({ rows, closed, closures, month, defaultDate, t
             }}>{t("dismissUndoError")}</Button>
           </div>
         )}
-        {filter}
-        {searching && (
-          <p className="transactions__matches" role="status">
-            {matches === 0 ? t("noMatches") : matches > rows.length ? t("newestMatches", { shown: rows.length, total: matches }) : t("count", { count: matches })}
-          </p>
+        {(filter || editHint) && (
+          <div className="transactions__toolbar">
+            {filter}
+            {editHint && <p className="transactions__hint">{t("editHint")}</p>}
+          </div>
         )}
-        {closed && <p className="transactions__muted"><MonthLock label={closedMessage} /> {closedMessage}</p>}
+        {bill}
+        {/* Always there, so the first answer is read too; hidden (and out of the card's gap) while not searching. */}
+        <p className={searching ? "transactions__matches" : "visually-hidden"} role="status">
+          {searching && (matches === 0 ? t("noMatches") : matches > rows.length ? t("newestMatches", { shown: rows.length, total: matches }) : t("count", { count: matches }))}
+        </p>
+        {closed && <p className="transactions__closed"><MonthLock /> {closedMessage}</p>}
         {wide && !searching && !closed && (
           <EntryRow key={defaultDate} defaultDate={defaultDate} categories={categories} methods={methods.filter((m) => m.value !== TRANSFER_METHOD)} suggestions={suggestions} onSaved={added} newestCell={newestCell} />
         )}
-        {!searching && rows.length === 0 && <MonthEmptyAlert month={month} />}
+        {/* TX-V10: an empty month, or a card or type filter with no rows (`bill` is set when a card is picked). Only a month that is
+            empty says how to start it, and not a closed one; below 900px there is no entry box to point at. */}
+        {!searching && rows.length === 0 && (
+          <EmptyState
+            className="transactions__empty"
+            icon={<InboxIcon />}
+            headingLevel={3}
+            title={type ? t("typeEmpty", { type, month: monthInText(month, locale) }) : tMonths("empty", { month: monthInText(month, locale) })}
+            description={type || bill || closed ? undefined : tMonths(wide ? "emptyHint" : "emptyHintPhone")}
+          />
+        )}
         {rows.length > 0 ? (
           <Table
             id={TABLE_ID}
@@ -409,7 +427,7 @@ export function TransactionTable({ rows, closed, closures, month, defaultDate, t
                           <span className="transactions__sep"> › </span>
                           <span className="transactions__subgroup">{row.subgroup}</span>
                         </span>,
-                        categories.filter((c) => !c.archived || c.value === String(row.categoryId)), // an old row keeps its archived category
+                        pickableCategories(categories, String(row.categoryId)), // an old row keeps its archived category
                       )}
                     </td>
                     <td>
@@ -443,7 +461,7 @@ export function TransactionTable({ rows, closed, closures, month, defaultDate, t
                           cell={{ "data-cell": `${row.id}:attach`, tabIndex: wide && `${row.id}:attach` !== stop ? -1 : undefined, onFocus: () => wide && setCursor(`${row.id}:attach`) }}
                         />
                       ) : null}
-                      {isLocked(row) ? <MonthLock label={closedMessage} /> : <IconButton icon={<TrashIcon />} aria-label={t("deleteOf", { description: row.description })}
+                      {isLocked(row) ? <span className="transactions__locked"><MonthLock label={closedMessage} /></span> : <IconButton size="small" icon={<TrashIcon />} aria-label={t("deleteOf", { description: row.description })}
                         data-cell={`${row.id}:delete`}
                         tabIndex={wide && `${row.id}:delete` !== stop ? -1 : undefined}
                         onFocus={() => wide && setCursor(`${row.id}:delete`)}

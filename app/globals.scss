@@ -35,10 +35,6 @@ html:root {
   --status-under-ink: #17602c;
   --status-under-tint: color-mix(in srgb, var(--status-under) 14%, transparent);
   --status-under-border: color-mix(in srgb, var(--status-under) 40%, transparent);
-  --status-warn: #a86a0a;
-  --status-warn-ink: #7a4b00;
-  --status-warn-tint: color-mix(in srgb, var(--status-warn) 14%, transparent);
-  --status-warn-border: color-mix(in srgb, var(--status-warn) 32%, transparent);
   --status-info-ink: #243c97;
   --status-info-tint: color-mix(in srgb, var(--tintora-color-sleep) 10%, transparent);
   --status-plan-ink: #54307f;
@@ -51,6 +47,25 @@ html:root {
   /* The 12 px floor also applies to Tintora's caption. */
   --tintora-font-caption: 400 var(--font-caption-size)/var(--tintora-line-height-tight) var(--tintora-font-family);
   --font-subheading: 700 1.0625rem/1.3 var(--tintora-font-family);
+}
+
+/* The dark page. Tintora's warm glow is bright enough at the top left that the title, "Updated …" and the nav fall under
+   4.5:1 on it, and its orange focus ring under 3:1: the glow is dimmed there and the page's ring is a lighter orange.
+   Cards keep their own ring, and are told they are light so their native scrollbars show on cream. */
+@media (prefers-color-scheme: dark) {
+  html:root {
+    --tintora-bg-glow: radial-gradient(60% 50% at 6% 8%, #deccb033, transparent 62%), radial-gradient(50% 45% at 96% 10%, #846a5680, transparent 62%);
+    --tintora-focus: color-mix(in srgb, var(--tintora-color-accent) 70%, var(--tintora-color-white));
+  }
+
+  .section-card .tintora-table-scroll {
+    color-scheme: light;
+  }
+}
+
+/* A select's picked option: accent text on the accent tint is just under 4.5:1. */
+.tintora-select__menu .tintora-select__option[aria-selected="true"] {
+  color: var(--accent-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -229,6 +244,12 @@ body {
 /* Skeletons take the card shape (20px), not Tintora's default pill. */
 .tintora-skeleton.skeleton-block {
   border-radius: var(--tintora-radius-card);
+}
+
+/* A dialog can sit inside a table cell (the paperclip's upload): the cell's alignment and no-wrap stop there. */
+.tintora-modal {
+  text-align: start;
+  white-space: normal;
 }
 
 /* File paths in error messages have no spaces to break at. */

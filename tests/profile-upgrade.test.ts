@@ -9,7 +9,7 @@ import { asc } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { openLocalProfile, ProfileSchemaError, ProfileUpgradeError } from "../desktop/db-runtime";
 import { loadRegistry, profileDirectory, saveRegistry } from "../desktop/profile-registry.cjs";
-import { transactions } from "../lib/db/schema";
+import { categories, transactions } from "../lib/db/schema";
 import { completeUpload, documentLimits, initUpload, readDocument, receiveUpload } from "../lib/domain/documents";
 import { attachDocumentToTransaction, getTransactionDocuments } from "../lib/domain/transaction-documents";
 
@@ -56,6 +56,7 @@ test("adopts the Phase 1 demo in place and preserves its within-day order", asyn
       const readOrder = () => upgraded.db.select({ description: transactions.description, order: transactions.displayOrder })
         .from(transactions).orderBy(asc(transactions.displayOrder));
       expect(await readOrder()).toEqual([{ description: "First", order: 5 }, { description: "Last", order: 30 }]);
+      expect(await upgraded.db.select({ paidOnce: categories.paidOnce }).from(categories)).toEqual([{ paidOnce: false }]);
       await upgraded.db.insert(transactions).values({
         userId: upgraded.userId, date: "2030-01-01", description: "New", amountCents: 500,
         categoryId: 10, paymentMethodCode: "DB",

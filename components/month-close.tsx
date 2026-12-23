@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Alert, Button, Modal } from "tintora";
 import { changeMonthClosure } from "@/app/months/actions";
 import type { Locale } from "@/i18n/locales";
@@ -23,6 +23,13 @@ export function MonthClose({ year, month, closed, checklist }: {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
+  const reopening = useRef(false);
+  // Reopening, the button is disabled while it saves, which drops the focus: give it back.
+  useEffect(() => {
+    if (pending || !reopening.current) return;
+    reopening.current = false;
+    if (document.activeElement === document.body) document.getElementById("month-close")?.focus();
+  }, [pending]);
   const key = MONTH_KEYS[month - 1];
   const query = `year=${year}&month=${key}`;
   const name = `${monthLabel(key, locale)} ${year}`;
@@ -38,8 +45,8 @@ export function MonthClose({ year, month, closed, checklist }: {
 
   return (
     <>
-      <Button variant="secondary" size="small" leadingIcon={closed ? <MonthLock label={t("closed")} /> : undefined}
-        loading={closed && pending} onClick={() => closed ? change() : setOpen(true)}>
+      <Button id="month-close" variant="secondary" size="small" leadingIcon={closed ? <MonthLock label={t("closed")} /> : undefined}
+        loading={closed && pending} onClick={() => { if (!closed) return setOpen(true); reopening.current = true; change(); }}>
         {t(closed ? "reopen" : "close")}
       </Button>
       {closed && error && <Alert status="error">{error}</Alert>}

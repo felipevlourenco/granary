@@ -1,45 +1,22 @@
-@use "../styles/quiet-pressable" as *;
-
 /* The cell menu and the note editor float over the grid's card, at the point the script gives. */
 .cell-menu,
 .note-editor {
   position: fixed;
   inset: auto;
   margin: 0;
-  border: 1px solid var(--tintora-line);
-  border-radius: var(--r-surface);
-  background: var(--tintora-surface-card);
-  color: var(--tintora-color-ink);
-  box-shadow: var(--tintora-shadow-tooltip);
 }
 
-.cell-menu {
-  min-width: 12rem;
-  padding: 4px;
-}
-
-.cell-menu button {
-  display: block;
-  width: 100%;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: var(--r-control);
-  background: none;
-  color: inherit;
-  font: var(--tintora-font-body);
-  text-align: start;
-  cursor: pointer;
-  @include quiet-pressable();
-}
-
-.cell-menu button:focus-visible {
-  background-color: var(--tintora-chip-bg);
-}
-
+/* The menu is drawn by Tintora's own menu classes (see CellMenu); the note's box has the popover's shape and the menu's light
+   surface, which stays light in a dark page like every popover opened from a card. */
 .note-editor {
   box-sizing: border-box;
   width: 304px; /* NOTE_WIDTH */
-  padding: 12px;
+  padding: 16px;
+  border: 1px solid var(--tintora-menu-border);
+  border-radius: var(--tintora-radius-20);
+  background: var(--tintora-menu-bg);
+  color: var(--tintora-color-ink);
+  box-shadow: var(--tintora-menu-shadow);
 }
 
 .note-editor__actions {

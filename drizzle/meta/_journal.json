@@ -239,6 +239,13 @@
       "when": 1797515321613,
       "tag": "0033_remove_web_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797760407197,
+      "tag": "0034_category_paid_once",
+      "breakpoints": true
     }
   ]
 }

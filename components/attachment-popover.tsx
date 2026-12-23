@@ -27,7 +27,7 @@ export function AttachmentPopover({ documents, subject, onDelete, size = "small"
   const t = useTranslations("documents.attachments");
   const [open, setOpen] = useState(false);
   const names = documents.slice(0, 3).map((d) => d.name).join(", ") + (documents.length > 3 ? ` +${documents.length - 3}` : "");
-  const trigger = <AttachmentIndicator {...triggerProps} title={names || undefined} count={documents.length} size={size} variant="ghost" showEmpty label={(n) => t("indicator", { count: n })} onClick={() => setOpen((o) => !o)} />;
+  const trigger = <AttachmentIndicator {...triggerProps} data-attached={documents.length || undefined} title={names || undefined} count={documents.length} size={size} variant="ghost" showEmpty label={(n) => `${t("indicator", { count: n })}, ${subject}`} onClick={() => setOpen((o) => !o)} />;
   return (
     <Popover className="attachment-popover" open={open} onOpenChange={setOpen} title={t("title", { subject })} trigger={trigger}>
       <AttachmentList documents={documents} onDelete={onDelete} />
