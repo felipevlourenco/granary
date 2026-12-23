@@ -102,6 +102,8 @@ New releases include a `Granary-<version>-macOS-arm64.dmg` for Apple Silicon Mac
 
 The workflow also publishes an update ZIP containing the signed, notarized app and a feed with its version, download URL, size, and SHA-256 digest. The installer, ZIP, and feed are uploaded before GitHub makes the release public.
 
+To check an automatic update, start with the previous updater-enabled build installed in Applications. Open a test profile while online so Granary can download the release in the background. Quit normally, reopen Granary, and check the version in **Granary → About Granary**. Open the same profile offline and confirm that its ledger and PDFs are still available.
+
 ## GitHub Pages
 
 The [live Granary site](https://felipevlourenco.github.io/granary/) publishes from `main` → `/docs`. Edit [docs/index.html](docs/index.html) to update the product page. The site picks up the macOS installer from the latest GitHub Release.
