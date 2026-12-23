@@ -1,6 +1,7 @@
 """Publish one release for each squash commit on main, in commit order."""
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -55,9 +56,13 @@ class PendingRelease(NamedTuple):
     previous_tag: str | None
     draft: bool
     has_dmg: bool
+    has_update: bool = False
 
     def dmg_path(self, directory):
         return directory / f"Granary-{self.tag}-macOS-arm64.dmg"
+
+    def zip_path(self, directory):
+        return directory / f"Granary-{self.tag}-macOS-arm64.zip"
 
 
 def pending_releases(repository):
@@ -90,12 +95,13 @@ def pending_releases(repository):
             draft = False
 
         if tag not in releases or draft:
-            has_dmg = bool(output("git", "ls-tree", sha, "--", "desktop/make-dmg.sh").strip())
-            yield PendingRelease(tag, sha, previous, draft, has_dmg)
+            files = output("git", "ls-tree", "--name-only", sha, "--", "desktop/make-dmg.sh", "desktop/app-updates.cjs").splitlines()
+            has_dmg = "desktop/make-dmg.sh" in files
+            yield PendingRelease(tag, sha, previous, draft, has_dmg, has_dmg and "desktop/app-updates.cjs" in files)
         previous = tag
 
 
-def build_dmgs(directory):
+def build_assets(directory):
     directory = directory.resolve()
     directory.mkdir(parents=True, exist_ok=True)
     # The release token is needed to list drafts, but not by packaging or dependency installs.
@@ -110,25 +116,57 @@ def build_dmgs(directory):
             package = Path(source) / "package.json"
             manifest = json.loads(package.read_text())
             manifest["version"] = release.tag.removeprefix("v")
+            if release.has_update:
+                manifest["granaryRelease"] = True
             package.write_text(json.dumps(manifest, indent=2) + "\n")
 
             subprocess.run(["pnpm", "install", "--frozen-lockfile"], cwd=source, env=build_env, check=True)
             subprocess.run(["pnpm", "package"], cwd=source, env=build_env, check=True)
-            subprocess.run(
-                ["bash", "desktop/make-dmg.sh", str(release.dmg_path(directory))],
-                cwd=source, env=build_env, check=True,
-            )
+            package_assets = ["bash", "desktop/make-dmg.sh", str(release.dmg_path(directory))]
+            if release.has_update:
+                package_assets.append(str(release.zip_path(directory)))
+            subprocess.run(package_assets, cwd=source, env=build_env, check=True)
+
+
+def write_update_feed(repository, release, archive):
+    size = archive.stat().st_size
+    if size == 0:
+        raise SystemExit(f"Empty update archive: {archive}")
+    with archive.open("rb") as stream:
+        sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+    version = release.tag.removeprefix("v")
+    feed = archive.parent / "Granary-macOS-arm64-updates.json"
+    feed.write_text(json.dumps({
+        "currentRelease": version,
+        "releases": [{
+            "version": version,
+            "updateTo": {
+                "version": version,
+                "url": f"https://github.com/{repository}/releases/download/{release.tag}/{archive.name}",
+                "sha256": sha256,
+                "size": size,
+            },
+        }],
+    }, indent=2) + "\n")
+    return feed
 
 
 def publish(directory):
     repository = os.environ["GITHUB_REPOSITORY"]
     for release in pending_releases(repository):
         tag = release.tag
-        asset = release.dmg_path(directory)
+        assets = []
         if release.has_dmg:
+            asset = release.dmg_path(directory)
             if not asset.is_file():
                 raise SystemExit(f"Missing release asset: {asset}")
             subprocess.run(["xcrun", "stapler", "validate", str(asset)], check=True)
+            assets.append(str(asset))
+        if release.has_update:
+            archive = release.zip_path(directory)
+            if not archive.is_file():
+                raise SystemExit(f"Missing release asset: {archive}")
+            assets.extend([str(archive), str(write_update_feed(repository, release, archive))])
         if not release.draft:
             command = [
                 "gh", "release", "create", tag, "--repo", repository, "--target", release.sha,
@@ -139,24 +177,28 @@ def publish(directory):
             if release.has_dmg:
                 command.append("--draft")
             subprocess.run(command, check=True)
-        if release.has_dmg:
-            subprocess.run(["gh", "release", "upload", tag, str(asset), "--repo", repository, "--clobber"], check=True)
+        if assets:
+            subprocess.run(["gh", "release", "upload", tag, *assets, "--repo", repository, "--clobber"], check=True)
         if release.draft or release.has_dmg:
-            subprocess.run(["gh", "release", "edit", tag, "--repo", repository, "--draft=false"], check=True)
+            command = ["gh", "release", "edit", tag, "--repo", repository, "--draft=false"]
+            if release.has_update:
+                # The app reads the feed via GitHub's stable latest-release URL.
+                command.append("--latest")
+            subprocess.run(command, check=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["check-title", "build-dmgs", "publish"])
+    parser.add_argument("command", choices=["check-title", "build-assets", "publish"])
     parser.add_argument("assets_dir", type=Path, nargs="?")
     args = parser.parse_args()
     if args.command == "check-title":
         if not TITLE.fullmatch(os.environ["PR_TITLE"]):
             parser.exit(1, "Use a Conventional Commit PR title, such as feat: add a profile picker.\n")
     elif args.assets_dir is None:
-        parser.error("build-dmgs and publish require an assets directory")
-    elif args.command == "build-dmgs":
-        build_dmgs(args.assets_dir)
+        parser.error("build-assets and publish require an assets directory")
+    elif args.command == "build-assets":
+        build_assets(args.assets_dir)
     else:
         publish(args.assets_dir)
 

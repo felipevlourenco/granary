@@ -39,6 +39,7 @@
     "importError": "O Granary não conseguiu ler este CSV de orçamento.",
     "privacy": "Privacidade",
     "privacyStorage": "O Granary guarda os dados financeiros e as preferências de cada perfil neste dispositivo. As telas financeiras funcionam offline.",
+    "privacyUpdates": "O app assinado para Mac se conecta ao GitHub para consultar e baixar atualizações. Essas requisições não contêm dados de perfis nem informações financeiras.",
     "privacyRates": "Se você ativar as cotações automáticas, o Granary enviará sua chave de API e uma consulta de cotações do euro à ExchangeRate-API. Seus dados financeiros ficam neste dispositivo.",
     "privacyExports": "Ao importar uma planilha ou exportar um CSV, o Granary usa os arquivos que você escolher."
   },

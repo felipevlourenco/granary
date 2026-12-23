@@ -43,6 +43,14 @@ Attach PDFs from a transaction’s paperclip or from an invoice. Open **Document
 
 Granary keeps PDF bytes in each profile’s `documents` directory and keeps the metadata, links, and reminder read state in its PGlite database. Preview and download work offline. The PDF limit is 10 MiB per file and 200 MiB per profile.
 
+## App updates
+
+The signed Apple Silicon app checks GitHub Releases in the background and downloads updates when a connection is available. Granary applies a downloaded update when you quit normally. Open Granary again to use the new version. You can keep using the current version offline.
+
+Updates replace the app bundle. Your local profiles and PDF files stay in Application Support. If the new version needs to upgrade a profile database, Granary uses its existing checkpoint and recovery process.
+
+If you installed Granary before automatic updates were added, replace it once from the latest [signed DMG](https://github.com/felipevlourenco/granary/releases).
+
 ## Automatic exchange rates
 
 In **Settings → Automatic exchange rates**, save your own ExchangeRate-API key to enable updates for all profiles on this installation. Granary protects the key using macOS Keychain-backed storage and requests EUR rates for BRL and USD from 06:00 UTC each day while running. Profiles use their saved rates offline, including after you remove the key.
@@ -91,6 +99,8 @@ Open changes as pull requests against `main`. Use a Conventional Commit title su
 Every squash merge creates a Git tag and GitHub Release. A breaking marker such as `feat!:` or a `BREAKING CHANGE:` footer increments the major version. Features increment the minor version. Fixes, performance changes, docs, and other changes increment the patch version. The first release starts from the virtual baseline `v0.0.0`.
 
 New releases include a `Granary-<version>-macOS-arm64.dmg` for Apple Silicon Macs. Open the image and drag Granary into Applications. The release workflow signs the app and image with Developer ID and publishes the DMG after Apple notarizes it and the ticket is stapled. Local packages built without signing credentials are development builds.
+
+The workflow also publishes an update ZIP containing the signed, notarized app and a feed with its version, download URL, size, and SHA-256 digest. The installer, ZIP, and feed are uploaded before GitHub makes the release public.
 
 ## GitHub Pages
 

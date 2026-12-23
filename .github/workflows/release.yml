@@ -35,10 +35,10 @@ jobs:
           APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
           APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
         run: bash .github/scripts/setup-macos-signing.sh
-      - name: Build pending Apple Silicon DMGs
+      - name: Build pending Apple Silicon release assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/release.py build-dmgs "$RUNNER_TEMP/granary-release-assets"
+        run: python3 .github/scripts/release.py build-assets "$RUNNER_TEMP/granary-release-assets"
       - name: Remove temporary signing keychain
         if: always()
         run: |
